@@ -32,3 +32,7 @@ linter:
 
 # Additional information about this file can be found at
 # https://dart.dev/guides/language/analysis-options
+
+# Lebar baris 120 karakter (sama dengan Prettier di frontend), supaya format kode tidak berubah-ubah
+formatter:
+  page_width: 120

@@ -38,8 +38,10 @@ class PratinjauTema extends StatelessWidget {
         children: [
           Text('BioRoute', style: teks.displaySmall!.copyWith(color: Warna.brandTua)),
           const SizedBox(height: Ukuran.jarakKecil),
-          Text('Aplikasi sedang dibangun. Layar ini hanya untuk mengecek warna, font, dan komponen.',
-              style: teks.bodyLarge!.copyWith(color: Warna.teksRedup)),
+          Text(
+            'Aplikasi sedang dibangun. Layar ini hanya untuk mengecek warna, font, dan komponen.',
+            style: teks.bodyLarge!.copyWith(color: Warna.teksRedup),
+          ),
           const SizedBox(height: Ukuran.jarakBagian),
           Card(
             child: Padding(
@@ -57,10 +59,7 @@ class PratinjauTema extends StatelessWidget {
           ),
           const SizedBox(height: Ukuran.jarakBesar),
           const TextField(
-            decoration: InputDecoration(
-              hintText: 'Masukkan email terdaftar',
-              prefixIcon: Icon(Icons.mail_outline),
-            ),
+            decoration: InputDecoration(hintText: 'Masukkan email terdaftar', prefixIcon: Icon(Icons.mail_outline)),
           ),
           const SizedBox(height: Ukuran.jarakBesar),
           FilledButton(onPressed: () {}, child: const Text('Tombol utama')),

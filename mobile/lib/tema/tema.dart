@@ -182,9 +182,8 @@ ThemeData buatTema() {
         (keadaan) => IconThemeData(color: keadaan.contains(WidgetState.selected) ? Warna.brand : Warna.teksRedup),
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
-        (keadaan) => _teks.labelMedium!.copyWith(
-          color: keadaan.contains(WidgetState.selected) ? Warna.brand : Warna.teksRedup,
-        ),
+        (keadaan) =>
+            _teks.labelMedium!.copyWith(color: keadaan.contains(WidgetState.selected) ? Warna.brand : Warna.teksRedup),
       ),
     ),
     dialogTheme: DialogThemeData(
