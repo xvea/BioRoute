@@ -59,5 +59,14 @@ void main() {
       expect(ikon.resolve({WidgetState.selected})!.color, Warna.brand);
       expect(ikon.resolve({})!.color, Warna.teksRedup);
     });
+
+    test('chip terpilih bergaris hijau dengan tanda centang', () {
+      final chip = tema.chipTheme;
+      final garis = chip.side! as WidgetStateBorderSide;
+      expect(garis.resolve({WidgetState.selected})!.color, Warna.brand);
+      expect(garis.resolve({})!.color, Warna.garis);
+      expect(chip.selectedColor, Warna.brandMuda);
+      expect(chip.showCheckmark, isTrue);
+    });
   });
 }

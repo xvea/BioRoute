@@ -152,13 +152,17 @@ ThemeData buatTema() {
       focusedErrorBorder: _garisIsian(Warna.bahaya, tebal: 1.5),
       errorStyle: _teks.bodySmall!.copyWith(color: Warna.bahaya),
     ),
+    // Chip: abu muda; saat terpilih hijau muda bergaris hijau dengan tanda centang
     chipTheme: ChipThemeData(
       backgroundColor: Warna.latarRedup,
       selectedColor: Warna.brandMuda,
-      side: const BorderSide(color: Warna.garis),
+      side: WidgetStateBorderSide.resolveWith(
+        (keadaan) => BorderSide(color: keadaan.contains(WidgetState.selected) ? Warna.brand : Warna.garis),
+      ),
       shape: const StadiumBorder(),
       labelStyle: _teks.labelMedium,
-      showCheckmark: false,
+      showCheckmark: true,
+      checkmarkColor: Warna.brand,
     ),
     checkboxTheme: CheckboxThemeData(
       fillColor: WidgetStateProperty.resolveWith(
