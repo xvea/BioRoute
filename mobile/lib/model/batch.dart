@@ -11,6 +11,9 @@ class RiwayatBatch {
 // Penanda "tidak diubah" untuk copyWith, supaya kolom yang boleh kosong (null) tetap bisa sengaja dikosongkan.
 const Object _tetap = Object();
 
+// Angka bulat (misalnya 11) dibaca Dart sebagai int, jadi diubah dulu ke double.
+double? _keDouble(Object? nilai) => (nilai as num?)?.toDouble();
+
 /// Satu batch = satu kali setoran residu dari Mitra Sumber.
 /// Kode batch berformat `BR-YYMM-NNN` (tahun, bulan, nomor urut), contoh `BR-2611-001` = November 2026, batch ke-1.
 class Batch {
@@ -110,13 +113,13 @@ class Batch {
       jumlahFoto: jumlahFoto ?? this.jumlahFoto,
       kondisi: kondisi ?? this.kondisi,
       kondisiTiba: kondisiTiba ?? this.kondisiTiba,
-      beratDiterimaKg: identical(beratDiterimaKg, _tetap) ? this.beratDiterimaKg : beratDiterimaKg as double?,
+      beratDiterimaKg: identical(beratDiterimaKg, _tetap) ? this.beratDiterimaKg : _keDouble(beratDiterimaKg),
       pengolahId: identical(pengolahId, _tetap) ? this.pengolahId : pengolahId as String?,
       alasan: identical(alasan, _tetap) ? this.alasan : alasan as String?,
       catatan: identical(catatan, _tetap) ? this.catatan : catatan as String?,
       waktuDihasilkan: identical(waktuDihasilkan, _tetap) ? this.waktuDihasilkan : waktuDihasilkan as DateTime?,
       jadwalSerah: identical(jadwalSerah, _tetap) ? this.jadwalSerah : jadwalSerah as DateTime?,
-      beratHasilKg: identical(beratHasilKg, _tetap) ? this.beratHasilKg : beratHasilKg as double?,
+      beratHasilKg: identical(beratHasilKg, _tetap) ? this.beratHasilKg : _keDouble(beratHasilKg),
       catatanProses: identical(catatanProses, _tetap) ? this.catatanProses : catatanProses as String?,
     );
   }

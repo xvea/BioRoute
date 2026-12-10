@@ -52,6 +52,13 @@ void main() {
       expect(baru.alasan, 'Foto timbangan tidak jelas.');
       expect(baru.beratDiterimaKg, isNull);
     });
+
+    test('berat boleh diisi angka bulat (int) dan disimpan sebagai double', () {
+      final baru = contohBatch().copyWith(beratDiterimaKg: 11, beratHasilKg: 4);
+
+      expect(baru.beratDiterimaKg, 11.0);
+      expect(baru.beratHasilKg, 4.0);
+    });
   });
 
   group('Batch.tambahRiwayat', () {
