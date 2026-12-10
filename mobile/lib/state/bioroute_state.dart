@@ -123,6 +123,57 @@ class BioRouteState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Mendaftarkan akun mitra baru. Akun baru berstatus Menunggu dan belum bisa masuk sebelum diverifikasi admin.
+  /// Isian dicek lebih rinci di form (Paket 2); di sini hanya aturan yang wajib dijaga apa pun layarnya.
+  HasilAksi daftar({
+    required PeranMitra peran,
+    required String nama,
+    required String penanggungJawab,
+    required String telepon,
+    required String email,
+    required String alamat,
+    required String kecamatan,
+    List<String> kategoriIds = const [],
+    double? estimasiKgPerHari,
+    String? jalurId,
+    double? kapasitasKgPerHari,
+  }) {
+    final emailBersih = email.trim().toLowerCase();
+    final isianWajib = [nama, penanggungJawab, telepon, emailBersih, alamat, kecamatan];
+    if (isianWajib.any((isian) => isian.trim().isEmpty)) return const HasilAksi.gagal('Semua isian wajib diisi.');
+    if (!emailBersih.contains('@')) return const HasilAksi.gagal('Format email tidak valid.');
+    if (_mitra.any((m) => m.email.toLowerCase() == emailBersih)) {
+      return const HasilAksi.gagal('Email sudah terdaftar. Gunakan email lain atau masuk.');
+    }
+    if (peran == PeranMitra.sumber && !kategoriIds.any((id) => kategoriById(id)?.aktif == true)) {
+      return const HasilAksi.gagal('Pilih minimal satu kategori material.');
+    }
+    if (peran == PeranMitra.pengolah && jalurById(jalurId)?.aktif != true) {
+      return const HasilAksi.gagal('Pilih jalur pemanfaatan yang dilayani.');
+    }
+
+    _mitra.add(
+      Mitra(
+        id: _idMitraBaru(peran),
+        nama: nama.trim(),
+        peran: peran,
+        penanggungJawab: penanggungJawab.trim(),
+        telepon: telepon.trim(),
+        email: emailBersih,
+        alamat: alamat.trim(),
+        kecamatan: kecamatan.trim(),
+        statusVerifikasi: StatusVerifikasi.menunggu,
+        diajukanPada: _jam(),
+        kategoriIds: peran == PeranMitra.sumber ? List.unmodifiable(kategoriIds) : const [],
+        estimasiKgPerHari: peran == PeranMitra.sumber ? estimasiKgPerHari : null,
+        jalurId: peran == PeranMitra.pengolah ? jalurId : null,
+        kapasitasKgPerHari: peran == PeranMitra.pengolah ? kapasitasKgPerHari : null,
+      ),
+    );
+    notifyListeners();
+    return const HasilAksi.berhasil();
+  }
+
   // ---------- Aksi Mitra Sumber ----------
 
   /// Mengajukan batch baru (S2–S4). Batch baru berstatus Diajukan dan menunggu persetujuan admin.
@@ -325,6 +376,17 @@ class BioRouteState extends ChangeNotifier {
     if (namaMaterial.trim().isEmpty) return 'Nama material wajib diisi.';
     if (beratKg <= 0) return 'Berat harus lebih dari 0 kg.';
     return null;
+  }
+
+  /// Id mitra baru mengikuti pola data web: Mitra Sumber MTR-001, MTR-002, ...; Mitra Pengolah MTR-101, MTR-102, ...
+  String _idMitraBaru(PeranMitra peran) {
+    final sumber = peran == PeranMitra.sumber;
+    var terbesar = sumber ? 0 : 100;
+    for (final mitra in _mitra.where((m) => m.peran == peran)) {
+      final nomor = int.tryParse(mitra.id.replaceFirst('MTR-', '')) ?? 0;
+      if (nomor > terbesar) terbesar = nomor;
+    }
+    return 'MTR-${(terbesar + 1).toString().padLeft(3, '0')}';
   }
 
   /// Kode batch baru: BR-YYMM-NNN, nomor urut melanjutkan nomor terbesar di bulan yang sama (WIB).
