@@ -1,1 +1,84 @@
-mobile
+# BioRoute Mobile (Flutter)
+
+Aplikasi mobile BioRoute untuk **Mitra Sumber** (penghasil residu pangan) dan **Mitra Pengolah** (kompos dan BSF / maggot). Admin memakai web di folder `frontend`.
+
+Saat ini aplikasi memakai **data dummy** (sama dengan data contoh web) dan belum tersambung ke backend. Data kembali seperti semula setiap aplikasi dibuka ulang.
+
+## Menjalankan
+
+Butuh Flutter 3.47 atau lebih baru.
+
+```bash
+cd mobile
+flutter pub get
+flutter run -d chrome      # cepat, tanpa emulator
+flutter run                # ke emulator / HP Android yang tersambung
+```
+
+### Akun demo
+
+Kata sandi semua akun demo: `mitra123`
+
+| Peran | Email | Catatan |
+|---|---|---|
+| Mitra Sumber | `rina@dapursehat.id` | Dapur Sehat Purwokerto, punya batch di hampir semua status |
+| Mitra Pengolah (BSF / Maggot) | `budi@rumahmaggot.id` | Rumah Maggot Banyumas, punya 1 batch Tersedia |
+| Mitra Pengolah (Kompos) | `agus@kompostani.id` | Kompos Tani Lestari, punya batch Dijadwalkan dan Diterima |
+| Akun menunggu verifikasi | `hendra@dapurorganik.id` | Tidak bisa masuk (contoh pesan) |
+
+## Unit test dan kerapian kode
+
+```bash
+flutter test                                   # semua test
+flutter test test/state                        # satu folder saja
+flutter analyze                                # cek kesalahan dan peringatan
+dart format lib test                           # rapikan kode (lebar baris 120)
+dart format --output=none --set-exit-if-changed lib test   # cek tanpa mengubah
+```
+
+Sebelum commit: `flutter test`, `flutter analyze`, dan `dart format` harus bersih.
+
+## Struktur folder
+
+```
+lib/
+├── main.dart              aplikasi + BioRouteScope + tema
+├── tema/                  token warna (sama dengan web), ukuran, ThemeData
+├── model/                 Batch, Mitra, master data, enum status
+├── data/                  data dummy (disalin dari frontend/src/lib/data)
+├── logika/                format (kg, tanggal WIB), hitung, validasi
+├── state/                 BioRouteState (data + aksi) dan BioRouteScope
+├── widget/                komponen bersama (Kartu, StatusBadge, KartuBatch, dll.)
+├── navigasi/              gerbang login dan kerangka tab per peran
+└── layar/
+    ├── akun/              M0 Login, Daftar, Profil
+    ├── sumber/            S1–S7 Mitra Sumber
+    └── pengolah/          P1–P6 Mitra Pengolah
+test/                      struktur sama dengan lib/
+```
+
+## Aturan kerja
+
+- **Warna dan ukuran** selalu dari `Warna` dan `Ukuran` (`lib/tema/`). Jangan menulis kode hex di layar.
+- **Data hanya diubah lewat aksi** di `BioRouteState`, misalnya `ajukanBatch`, `terimaBatch`, atau `konfirmasiPenerimaan`. Setiap aksi mengembalikan `HasilAksi`. Kalau gagal, tampilkan `pesanError` dengan `tampilkanPesan(context, pesan, error: true)`.
+- Di dalam `build()` baca data dengan `BioRouteScope.of(context)`. Di dalam `onPressed` panggil aksi dengan `BioRouteScope.baca(context)`.
+- **Pindah tab** dari layar mana pun: `KerangkaTab.pindah(context, TabSumber.batch)` atau `TabPengolah.penerimaan`.
+- Pakai komponen di `lib/widget/` (`Kartu`, `KartuBatch`, `StatusBadge`, `KotakInfo`, `BilahAksiBawah`, dll.) supaya semua layar seragam.
+- Teks di luar scope MVP tidak ditampilkan: uang/insentif, kurir/armada, IoT/sensor, klaim emisi.
+
+## Pembagian pekerjaan
+
+| Paket | Branch | Isi |
+|---|---|---|
+| 1 — Fondasi | `mobile/fondasi` | tema, model, data dummy, logika, state, widget bersama, navigasi, layar sementara |
+| 2 — Akun & Navigasi | `mobile/akun-navigasi` | M0 Login, Daftar, Profil, S1 Beranda Sumber, P1 Beranda Pengolah |
+| 3 — Mitra Sumber | `mobile/mitra-sumber` | S2–S4 Catat batch, S5 Terkirim, S6 Batch Saya, S7 Detail |
+| 4 — Mitra Pengolah | `mobile/mitra-pengolah` | P2 Tersedia, P3 Tinjau, P4 Penerimaan, P5 Konfirmasi timbang, P6 Update proses |
+
+Layar milik Paket 2–4 sudah ada sebagai **layar sementara** di `lib/layar/`. Setiap paket mengganti isi file layarnya sendiri tanpa mengubah nama class dan parameter konstruktornya, jadi tidak ada file yang dikerjakan dua orang.
+
+## Batasan sementara
+
+- Belum ada backend: persetujuan admin di web belum sampai ke aplikasi mobile.
+- Foto masih berupa kotak pengganti (belum memakai kamera).
+- Font Inter disimpan di `assets/fonts` (tidak memakai paket `google_fonts`). Hindari paket yang butuh *native assets* (misalnya `google_fonts`, `path_provider`) selama Flutter SDK masih di folder yang namanya mengandung spasi, karena build-nya bisa gagal.

@@ -1,0 +1,97 @@
+import 'package:flutter/material.dart';
+
+import '../layar/akun/layar_profil.dart';
+import '../layar/pengolah/layar_batch_tersedia.dart';
+import '../layar/pengolah/layar_beranda_pengolah.dart';
+import '../layar/pengolah/layar_penerimaan.dart';
+import '../layar/sumber/layar_batch_saya.dart';
+import '../layar/sumber/layar_beranda_sumber.dart';
+import '../layar/sumber/layar_catat_batch.dart';
+import '../model/status.dart';
+import '../state/bioroute_scope.dart';
+import 'kerangka_tab.dart';
+
+/// Urutan tab Mitra Sumber, dipakai bersama [KerangkaTab.pindah].
+abstract final class TabSumber {
+  static const beranda = 0;
+  static const catat = 1;
+  static const batch = 2;
+  static const profil = 3;
+}
+
+/// Urutan tab Mitra Pengolah, dipakai bersama [KerangkaTab.pindah].
+abstract final class TabPengolah {
+  static const beranda = 0;
+  static const tersedia = 1;
+  static const penerimaan = 2;
+  static const profil = 3;
+}
+
+/// Navigasi Mitra Sumber: Beranda | Catat | Batch | Profil.
+class KerangkaSumber extends StatelessWidget {
+  const KerangkaSumber({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final data = BioRouteScope.of(context);
+    final perluRevisi = data.batchSaya.where((b) => b.status == StatusBatch.perluRevisi).length;
+    return KerangkaTab(
+      tab: [
+        const ItemTab(
+          label: 'Beranda',
+          ikon: Icons.dashboard_outlined,
+          ikonAktif: Icons.dashboard,
+          layar: LayarBerandaSumber(),
+        ),
+        const ItemTab(
+          label: 'Catat',
+          ikon: Icons.edit_note_outlined,
+          ikonAktif: Icons.edit_note,
+          layar: LayarCatatBatch(),
+        ),
+        ItemTab(
+          label: 'Batch',
+          ikon: Icons.inventory_2_outlined,
+          ikonAktif: Icons.inventory_2,
+          layar: const LayarBatchSaya(),
+          jumlah: perluRevisi,
+        ),
+        const ItemTab(label: 'Profil', ikon: Icons.person_outline, ikonAktif: Icons.person, layar: LayarProfil()),
+      ],
+    );
+  }
+}
+
+/// Navigasi Mitra Pengolah: Beranda | Tersedia | Penerimaan | Profil.
+class KerangkaPengolah extends StatelessWidget {
+  const KerangkaPengolah({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final data = BioRouteScope.of(context);
+    return KerangkaTab(
+      tab: [
+        const ItemTab(
+          label: 'Beranda',
+          ikon: Icons.dashboard_outlined,
+          ikonAktif: Icons.dashboard,
+          layar: LayarBerandaPengolah(),
+        ),
+        ItemTab(
+          label: 'Tersedia',
+          ikon: Icons.move_to_inbox_outlined,
+          ikonAktif: Icons.move_to_inbox,
+          layar: const LayarBatchTersedia(),
+          jumlah: data.batchTersedia.length,
+        ),
+        const ItemTab(
+          label: 'Penerimaan',
+          ikon: Icons.scale_outlined,
+          ikonAktif: Icons.scale,
+          layar: LayarPenerimaan(),
+        ),
+        const ItemTab(label: 'Profil', ikon: Icons.person_outline, ikonAktif: Icons.person, layar: LayarProfil()),
+      ],
+    );
+  }
+}
