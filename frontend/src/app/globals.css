@@ -11,8 +11,42 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-@theme {
+@theme static {
+  /* Warna brand (hijau BioRoute) */
+  --color-brand: #176b4d;
+  --color-brand-tua: #104d38;
+  --color-brand-gelap: #0d3c2b;
+  --color-brand-muda: #eaf5f0;
+
+  /* Aksen lime, hanya untuk penanda kecil */
+  --color-aksen: #b7d76a;
+  --color-aksen-tua: #4d6b12;
+  --color-aksen-muda: #f3f8e6;
+
+  /* Teks, garis, dan latar */
+  --color-teks: #17231d;
+  --color-teks-redup: #66736c;
+  --color-garis: #e5eae7;
+  --color-latar-redup: #f4f6f5;
+
+  /* Warna status: sukses, peringatan, bahaya, info (versi -muda untuk latar, -tua untuk hover) */
+  --color-sukses: #16805d;
+  --color-sukses-muda: #eaf5f0;
+  --color-peringatan: #b7791f;
+  --color-peringatan-tua: #975a16;
+  --color-peringatan-muda: #fef3c7;
+  --color-bahaya: #c2413b;
+  --color-bahaya-tua: #9b2c2c;
+  --color-bahaya-muda: #fee2e2;
+  --color-info: #2563eb;
+  --color-info-muda: #eff6ff;
+
+  /* Sudut kartu */
+  --radius-kartu: 1rem;
+
+  /* Animasi */
   --animate-fade-in: fade-in 0.25s ease-out;
+  --animate-muncul: muncul 0.2s ease-out;
 
   @keyframes fade-in {
     from {
@@ -24,6 +58,35 @@
       opacity: 1;
       transform: translateY(0);
     }
+  }
+
+  @keyframes muncul {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+/* Cincin fokus keyboard yang seragam; elemen dengan gaya fokus sendiri tetap memakai gayanya */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+/* Ikuti pengaturan "kurangi animasi" di sistem operasi */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
