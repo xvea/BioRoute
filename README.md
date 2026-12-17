@@ -71,18 +71,6 @@ Setiap perubahan status masuk ke riwayat batch, lengkap dengan waktunya. Berat y
 | Database | PostgreSQL (Neon) |
 | Test | `flutter_test` (mobile), Vitest (web dan backend) |
 
-## Status sekarang
-
-Proyek ini masih jalan. Biar tidak ada salah paham, ini posisinya per Desember 2026:
-
-- [x] Desain UI/UX mobile dan web
-- [x] Web admin lengkap, dengan data contoh yang tersimpan di memori browser
-- [x] Seluruh layar mobile untuk mitra sumber dan mitra pengolah, dengan data dummy di aplikasi
-- [x] State mobile memakai Provider
-- [x] Backend REST API + database Neon + data seed
-- [ ] Menyambungkan mobile ke backend
-- [ ] Menyambungkan web admin ke backend (saat ini login web masih akun demo)
-
 ## Isi repo
 
 ```
