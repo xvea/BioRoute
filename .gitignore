@@ -1,0 +1,7 @@
+# Dokumen audit lokal (tidak di-commit)
+data/
+
+# File environment lokal
+.env
+.env.local
+.env.*.local
