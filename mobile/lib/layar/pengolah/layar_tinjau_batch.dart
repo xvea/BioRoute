@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../logika/format.dart';
 import '../../logika/keputusan_pengolah.dart';
 import '../../model/batch.dart';
 import '../../model/status.dart';
-import '../../state/bioroute_scope.dart';
+import '../../state/bioroute_state.dart';
 import '../../tema/ukuran.dart';
 import '../../tema/warna.dart';
 import '../../widget/kartu.dart';
@@ -38,7 +39,7 @@ class _LayarTinjauBatchState extends State<LayarTinjauBatch> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Cara serah terima awal mengikuti usulan mitra sumber (cukup sekali, saat layar pertama dibuka)
-    _metode ??= BioRouteScope.baca(context).batchByKode(widget.kode)?.metode;
+    _metode ??= context.read<BioRouteState>().batchByKode(widget.kode)?.metode;
   }
 
   Future<void> _pilihTanggal() async {
@@ -65,7 +66,7 @@ class _LayarTinjauBatchState extends State<LayarTinjauBatch> {
   }
 
   void _terima(Batch batch) {
-    final data = BioRouteScope.baca(context);
+    final data = context.read<BioRouteState>();
     final error = cekJadwal(_jadwal, DateTime.now());
     if (error != null) {
       tampilkanPesan(context, error, error: true);
@@ -99,7 +100,7 @@ class _LayarTinjauBatchState extends State<LayarTinjauBatch> {
 
   @override
   Widget build(BuildContext context) {
-    final data = BioRouteScope.of(context);
+    final data = context.watch<BioRouteState>();
     final batch = data.batchByKode(widget.kode);
     if (batch == null) {
       return Scaffold(
@@ -393,7 +394,7 @@ class _LembarTindakLanjutState extends State<_LembarTindakLanjut> {
   }
 
   void _kirim() {
-    final data = BioRouteScope.baca(context);
+    final data = context.read<BioRouteState>();
     final hasil = _pilihan == TindakLanjut.tolak
         ? data.tolakBatch(widget.kode, _alasan.text)
         : data.mintaRevisi(widget.kode, _alasan.text);

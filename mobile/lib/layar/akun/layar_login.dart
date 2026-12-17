@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../data/mitra_dummy.dart';
-import '../../state/bioroute_scope.dart';
+import '../../state/bioroute_state.dart';
 import '../../tema/ukuran.dart';
 import '../../tema/warna.dart';
 import '../../widget/tata_letak.dart';
@@ -37,7 +38,7 @@ class _LayarLoginState extends State<LayarLogin> {
 
   void _masuk() {
     FocusScope.of(context).unfocus();
-    final hasil = BioRouteScope.baca(context).masuk(_email.text, _sandi.text);
+    final hasil = context.read<BioRouteState>().masuk(_email.text, _sandi.text);
     // Kalau berhasil, GerbangAplikasi otomatis menampilkan kerangka tab, jadi di sini cukup menangani gagal
     if (!hasil.berhasil) setState(() => _pesanError = hasil.pesanError);
   }

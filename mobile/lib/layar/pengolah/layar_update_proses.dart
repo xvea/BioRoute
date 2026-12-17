@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../logika/format.dart';
 import '../../logika/penerimaan.dart';
 import '../../logika/validasi.dart';
 import '../../model/batch.dart';
 import '../../model/status.dart';
-import '../../state/bioroute_scope.dart';
 import '../../state/bioroute_state.dart';
 import '../../tema/ukuran.dart';
 import '../../tema/warna.dart';
@@ -37,7 +37,7 @@ class _LayarUpdateProsesState extends State<LayarUpdateProses> {
     // Isian diambil dari data batch cukup sekali, saat layar pertama dibuka
     if (_sudahDiisi) return;
     _sudahDiisi = true;
-    final batch = BioRouteScope.baca(context).batchByKode(widget.kode);
+    final batch = context.read<BioRouteState>().batchByKode(widget.kode);
     if (batch == null) return;
     _tujuan = tahapProsesDari(batch.status);
     _hasil.text = batch.beratHasilKg == null ? '' : formatAngka(batch.beratHasilKg!);
@@ -52,7 +52,7 @@ class _LayarUpdateProsesState extends State<LayarUpdateProses> {
   }
 
   void _simpan(Batch batch) {
-    final data = BioRouteScope.baca(context);
+    final data = context.read<BioRouteState>();
     final errorBerat = cekBeratHasil(_hasil.text, batch.beratDiterimaKg ?? batch.beratKg);
     if (errorBerat != null) {
       tampilkanPesan(context, errorBerat, error: true);
@@ -74,7 +74,7 @@ class _LayarUpdateProsesState extends State<LayarUpdateProses> {
 
   @override
   Widget build(BuildContext context) {
-    final data = BioRouteScope.of(context);
+    final data = context.watch<BioRouteState>();
     final batch = data.batchByKode(widget.kode);
     if (batch == null) {
       return Scaffold(

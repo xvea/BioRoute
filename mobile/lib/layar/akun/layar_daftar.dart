@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../logika/validasi.dart';
 import '../../logika/validasi_akun.dart';
 import '../../model/status.dart';
-import '../../state/bioroute_scope.dart';
+import '../../state/bioroute_state.dart';
 import '../../tema/ukuran.dart';
 import '../../tema/warna.dart';
 import '../../widget/kartu.dart';
@@ -70,7 +71,7 @@ class _LayarDaftarState extends State<LayarDaftar> {
     if (!isianBenar || _errorPilihan != null) return;
 
     final kapasitas = ubahKeAngka(_kapasitas.text);
-    final hasil = BioRouteScope.baca(context).daftar(
+    final hasil = context.read<BioRouteState>().daftar(
       peran: _peran,
       nama: _nama.text,
       penanggungJawab: _penanggungJawab.text,
@@ -107,7 +108,7 @@ class _LayarDaftarState extends State<LayarDaftar> {
 
   @override
   Widget build(BuildContext context) {
-    final data = BioRouteScope.of(context);
+    final data = context.watch<BioRouteState>();
     final teks = Theme.of(context).textTheme;
     final sumber = _peran == PeranMitra.sumber;
 

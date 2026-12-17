@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../layar/akun/layar_login.dart';
 import '../model/status.dart';
-import '../state/bioroute_scope.dart';
+import '../state/bioroute_state.dart';
 import 'kerangka_peran.dart';
 
 /// Menentukan layar pertama: Login kalau belum masuk, atau kerangka tab sesuai peran.
@@ -12,7 +13,7 @@ class GerbangAplikasi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pengguna = BioRouteScope.of(context).pengguna;
+    final pengguna = context.watch<BioRouteState>().pengguna;
     if (pengguna == null) return const LayarLogin();
     return switch (pengguna.peran) {
       PeranMitra.sumber => const KerangkaSumber(),

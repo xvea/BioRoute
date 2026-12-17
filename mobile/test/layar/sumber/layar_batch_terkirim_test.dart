@@ -2,19 +2,19 @@ import 'package:bioroute/data/mitra_dummy.dart';
 import 'package:bioroute/layar/sumber/layar_batch_terkirim.dart';
 import 'package:bioroute/layar/sumber/layar_detail_batch.dart';
 import 'package:bioroute/model/status.dart';
-import 'package:bioroute/state/bioroute_scope.dart';
 import 'package:bioroute/state/bioroute_state.dart';
 import 'package:bioroute/tema/tema.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 Future<void> bukaTerkirim(WidgetTester tester, BioRouteState state, String kode) async {
   tester.view.physicalSize = const Size(1290, 6000);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    BioRouteScope(
-      state: state,
+    ChangeNotifierProvider<BioRouteState>.value(
+      value: state,
       child: MaterialApp(
         theme: buatTema(),
         home: LayarBatchTerkirim(kode: kode),

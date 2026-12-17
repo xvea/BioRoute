@@ -1,10 +1,10 @@
 import 'package:bioroute/layar/akun/layar_daftar.dart';
 import 'package:bioroute/model/status.dart';
-import 'package:bioroute/state/bioroute_scope.dart';
 import 'package:bioroute/state/bioroute_state.dart';
 import 'package:bioroute/tema/tema.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 Future<BioRouteState> bukaDaftar(WidgetTester tester) async {
   tester.view.physicalSize = const Size(1290, 5000);
@@ -12,8 +12,8 @@ Future<BioRouteState> bukaDaftar(WidgetTester tester) async {
   addTearDown(tester.view.reset);
   final state = BioRouteState();
   await tester.pumpWidget(
-    BioRouteScope(
-      state: state,
+    ChangeNotifierProvider<BioRouteState>.value(
+      value: state,
       child: MaterialApp(
         theme: buatTema(),
         // Layar daftar dibuka dari halaman awal, supaya bisa dicek bahwa layar tertutup setelah berhasil

@@ -2,11 +2,11 @@ import 'package:bioroute/data/mitra_dummy.dart';
 import 'package:bioroute/layar/sumber/layar_batch_terkirim.dart';
 import 'package:bioroute/layar/sumber/layar_catat_batch.dart';
 import 'package:bioroute/model/status.dart';
-import 'package:bioroute/state/bioroute_scope.dart';
 import 'package:bioroute/state/bioroute_state.dart';
 import 'package:bioroute/tema/tema.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 /// Membuka layar catat. Mode revisi dibuka dari halaman awal (seperti dari Detail Batch) supaya bisa diganti layar Terkirim.
 Future<BioRouteState> bukaCatat(WidgetTester tester, {String? kodeRevisi}) async {
@@ -15,8 +15,8 @@ Future<BioRouteState> bukaCatat(WidgetTester tester, {String? kodeRevisi}) async
   addTearDown(tester.view.reset);
   final state = BioRouteState()..masuk('rina@dapursehat.id', kataSandiDemo);
   await tester.pumpWidget(
-    BioRouteScope(
-      state: state,
+    ChangeNotifierProvider<BioRouteState>.value(
+      value: state,
       child: MaterialApp(
         theme: buatTema(),
         home: kodeRevisi == null

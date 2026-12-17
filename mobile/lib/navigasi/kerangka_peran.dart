@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../layar/akun/layar_profil.dart';
 import '../layar/pengolah/layar_batch_tersedia.dart';
@@ -8,7 +9,7 @@ import '../layar/sumber/layar_batch_saya.dart';
 import '../layar/sumber/layar_beranda_sumber.dart';
 import '../layar/sumber/layar_catat_batch.dart';
 import '../model/status.dart';
-import '../state/bioroute_scope.dart';
+import '../state/bioroute_state.dart';
 import 'kerangka_tab.dart';
 
 /// Urutan tab Mitra Sumber, dipakai bersama [KerangkaTab.pindah].
@@ -33,7 +34,7 @@ class KerangkaSumber extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final data = BioRouteScope.of(context);
+    final data = context.watch<BioRouteState>();
     final perluRevisi = data.batchSaya.where((b) => b.status == StatusBatch.perluRevisi).length;
     return KerangkaTab(
       tab: [
@@ -68,7 +69,7 @@ class KerangkaPengolah extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final data = BioRouteScope.of(context);
+    final data = context.watch<BioRouteState>();
     return KerangkaTab(
       tab: [
         const ItemTab(

@@ -3,11 +3,11 @@ import 'package:bioroute/data/mitra_dummy.dart';
 import 'package:bioroute/layar/pengolah/layar_konfirmasi_penerimaan.dart';
 import 'package:bioroute/layar/pengolah/layar_penerimaan.dart';
 import 'package:bioroute/layar/pengolah/layar_update_proses.dart';
-import 'package:bioroute/state/bioroute_scope.dart';
 import 'package:bioroute/state/bioroute_state.dart';
 import 'package:bioroute/tema/tema.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 const emailAgus = 'agus@kompostani.id'; // MTR-101: BR-2611-006 Dijadwalkan, 005 Diterima, 001 Selesai
 
@@ -17,8 +17,8 @@ Future<BioRouteState> buka(WidgetTester tester, {BioRouteState? state}) async {
   addTearDown(tester.view.reset);
   final data = (state ?? BioRouteState())..masuk(emailAgus, kataSandiDemo);
   await tester.pumpWidget(
-    BioRouteScope(
-      state: data,
+    ChangeNotifierProvider<BioRouteState>.value(
+      value: data,
       child: MaterialApp(theme: buatTema(), home: const LayarPenerimaan()),
     ),
   );

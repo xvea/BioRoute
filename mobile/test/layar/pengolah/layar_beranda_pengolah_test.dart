@@ -4,11 +4,11 @@ import 'package:bioroute/layar/pengolah/layar_konfirmasi_penerimaan.dart';
 import 'package:bioroute/logika/format.dart';
 import 'package:bioroute/main.dart';
 import 'package:bioroute/navigasi/kerangka_peran.dart';
-import 'package:bioroute/state/bioroute_scope.dart';
 import 'package:bioroute/state/bioroute_state.dart';
 import 'package:bioroute/tema/tema.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 void ukuranLayar(WidgetTester tester) {
   tester.view.physicalSize = const Size(1290, 6000);
@@ -20,8 +20,8 @@ Future<BioRouteState> bukaBeranda(WidgetTester tester, String email) async {
   ukuranLayar(tester);
   final state = BioRouteState()..masuk(email, kataSandiDemo);
   await tester.pumpWidget(
-    BioRouteScope(
-      state: state,
+    ChangeNotifierProvider<BioRouteState>.value(
+      value: state,
       child: MaterialApp(theme: buatTema(), home: const LayarBerandaPengolah()),
     ),
   );

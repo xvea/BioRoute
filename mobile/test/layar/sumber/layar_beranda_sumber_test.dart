@@ -3,12 +3,12 @@ import 'package:bioroute/layar/sumber/layar_beranda_sumber.dart';
 import 'package:bioroute/layar/sumber/layar_detail_batch.dart';
 import 'package:bioroute/main.dart';
 import 'package:bioroute/navigasi/kerangka_peran.dart';
-import 'package:bioroute/state/bioroute_scope.dart';
 import 'package:bioroute/state/bioroute_state.dart';
 import 'package:bioroute/tema/tema.dart';
 import 'package:bioroute/widget/kartu_batch.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 void ukuranLayar(WidgetTester tester) {
   tester.view.physicalSize = const Size(1290, 6000);
@@ -20,8 +20,8 @@ Future<BioRouteState> bukaBeranda(WidgetTester tester, {BioRouteState? state}) a
   ukuranLayar(tester);
   final data = (state ?? BioRouteState())..masuk('rina@dapursehat.id', kataSandiDemo);
   await tester.pumpWidget(
-    BioRouteScope(
-      state: data,
+    ChangeNotifierProvider<BioRouteState>.value(
+      value: data,
       child: MaterialApp(theme: buatTema(), home: const LayarBerandaSumber()),
     ),
   );

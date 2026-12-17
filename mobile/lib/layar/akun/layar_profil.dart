@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../logika/format.dart';
 import '../../model/status.dart';
-import '../../state/bioroute_scope.dart';
+import '../../state/bioroute_state.dart';
 import '../../tema/ukuran.dart';
 import '../../tema/warna.dart';
 import '../../widget/kartu.dart';
@@ -27,12 +28,12 @@ class LayarProfil extends StatelessWidget {
         ],
       ),
     );
-    if (keluar == true && context.mounted) BioRouteScope.baca(context).keluar();
+    if (keluar == true && context.mounted) context.read<BioRouteState>().keluar();
   }
 
   @override
   Widget build(BuildContext context) {
-    final data = BioRouteScope.of(context);
+    final data = context.watch<BioRouteState>();
     final mitra = data.pengguna;
     final teks = Theme.of(context).textTheme;
     if (mitra == null) return const SizedBox.shrink();

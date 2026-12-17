@@ -1,11 +1,11 @@
 import 'package:bioroute/data/mitra_dummy.dart';
 import 'package:bioroute/layar/akun/layar_profil.dart';
 import 'package:bioroute/logika/format.dart';
-import 'package:bioroute/state/bioroute_scope.dart';
 import 'package:bioroute/state/bioroute_state.dart';
 import 'package:bioroute/tema/tema.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 Future<BioRouteState> bukaProfil(WidgetTester tester, String email) async {
   tester.view.physicalSize = const Size(1290, 5000);
@@ -13,8 +13,8 @@ Future<BioRouteState> bukaProfil(WidgetTester tester, String email) async {
   addTearDown(tester.view.reset);
   final state = BioRouteState()..masuk(email, kataSandiDemo);
   await tester.pumpWidget(
-    BioRouteScope(
-      state: state,
+    ChangeNotifierProvider<BioRouteState>.value(
+      value: state,
       child: MaterialApp(theme: buatTema(), home: const LayarProfil()),
     ),
   );

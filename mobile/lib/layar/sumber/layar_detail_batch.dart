@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../logika/daftar_batch.dart';
 import '../../logika/format.dart';
 import '../../logika/hitung.dart';
 import '../../model/batch.dart';
 import '../../model/status.dart';
-import '../../state/bioroute_scope.dart';
+import '../../state/bioroute_state.dart';
 import '../../tema/ukuran.dart';
 import '../../tema/warna.dart';
 import '../../widget/ikon_kategori.dart';
@@ -27,7 +28,7 @@ class LayarDetailBatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final data = BioRouteScope.of(context);
+    final data = context.watch<BioRouteState>();
     final batch = data.batchByKode(kode);
     final teks = Theme.of(context).textTheme;
 

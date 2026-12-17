@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../logika/format.dart';
 import '../../logika/penerimaan.dart';
@@ -6,7 +7,7 @@ import '../../model/batch.dart';
 import '../../model/status.dart';
 import '../../navigasi/kerangka_peran.dart';
 import '../../navigasi/kerangka_tab.dart';
-import '../../state/bioroute_scope.dart';
+import '../../state/bioroute_state.dart';
 import '../../tema/ukuran.dart';
 import '../../tema/warna.dart';
 import '../../widget/ikon_kategori.dart';
@@ -32,7 +33,7 @@ class _LayarPenerimaanState extends State<LayarPenerimaan> {
 
   @override
   Widget build(BuildContext context) {
-    final data = BioRouteScope.of(context);
+    final data = context.watch<BioRouteState>();
     final teks = Theme.of(context).textTheme;
     final semua = data.batchPengolah;
     final jumlah = hitungPerTahap(semua);
@@ -134,7 +135,7 @@ class _KartuPenerimaan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final data = BioRouteScope.of(context);
+    final data = context.watch<BioRouteState>();
     final teks = Theme.of(context).textTheme;
     final sumber = data.mitraById(batch.sumberId);
     final terjadwal = batch.status == StatusBatch.dijadwalkan;
