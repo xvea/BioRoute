@@ -42,12 +42,12 @@ Sebelum commit: `flutter test`, `flutter analyze`, dan `dart format` harus bersi
 
 ```
 lib/
-├── main.dart              aplikasi + BioRouteScope + tema
+├── main.dart              aplikasi + ChangeNotifierProvider (Provider) + tema
 ├── tema/                  token warna (sama dengan web), ukuran, ThemeData
 ├── model/                 Batch, Mitra, master data, enum status
 ├── data/                  data dummy (disalin dari frontend/src/lib/data)
 ├── logika/                format (kg, tanggal WIB), hitung, validasi
-├── state/                 BioRouteState (data + aksi) dan BioRouteScope
+├── state/                 BioRouteState (data + aksi, sebuah ChangeNotifier)
 ├── widget/                komponen bersama (Kartu, StatusBadge, KartuBatch, dll.)
 ├── navigasi/              gerbang login dan kerangka tab per peran
 └── layar/
@@ -61,7 +61,10 @@ test/                      struktur sama dengan lib/
 
 - **Warna dan ukuran** selalu dari `Warna` dan `Ukuran` (`lib/tema/`). Jangan menulis kode hex di layar.
 - **Data hanya diubah lewat aksi** di `BioRouteState`, misalnya `ajukanBatch`, `terimaBatch`, atau `konfirmasiPenerimaan`. Setiap aksi mengembalikan `HasilAksi`. Kalau gagal, tampilkan `pesanError` dengan `tampilkanPesan(context, pesan, error: true)`.
-- Di dalam `build()` baca data dengan `BioRouteScope.of(context)`. Di dalam `onPressed` panggil aksi dengan `BioRouteScope.baca(context)`.
+- **State memakai Provider** (paket [`provider`](https://pub.dev/packages/provider)). `BioRouteState` adalah `ChangeNotifier` yang dibagikan ke semua layar lewat `ChangeNotifierProvider` di `main.dart`.
+  - Di dalam `build()` baca data dengan `context.watch<BioRouteState>()`, supaya layar digambar ulang saat data berubah.
+  - Di dalam `onPressed` (atau `initState`/`didChangeDependencies`) panggil aksi dengan `context.read<BioRouteState>()`.
+  - Di widget test, bungkus layar dengan `ChangeNotifierProvider<BioRouteState>.value(value: state, child: ...)`.
 - **Pindah tab** dari layar mana pun: `KerangkaTab.pindah(context, TabSumber.batch)` atau `TabPengolah.penerimaan`.
 - Pakai komponen di `lib/widget/` (`Kartu`, `KartuBatch`, `StatusBadge`, `KotakInfo`, `BilahAksiBawah`, dll.) supaya semua layar seragam.
 - Teks di luar scope MVP tidak ditampilkan: uang/insentif, kurir/armada, IoT/sensor, klaim emisi.
