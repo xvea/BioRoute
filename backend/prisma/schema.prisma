@@ -1,0 +1,136 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model AdminUser {
+  id           String   @id
+  username     String   @unique
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         String   @default("REGIONAL_ADMIN")
+  hubCode      String   @default("33.02.PWK")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model KategoriMaterial {
+  id        String   @id
+  nama      String   @unique
+  contoh    String
+  kriteria  String[] @default([])
+  aktif     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  batches Batch[]
+
+  @@index([aktif])
+}
+
+model JalurPemanfaatan {
+  id               String   @id
+  nama             String   @unique
+  deskripsi        String
+  materialDiterima String
+  aktif            Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  mitraPengolah Mitra[]
+  batches       Batch[]
+
+  @@index([aktif])
+}
+
+model ParameterVerifikasi {
+  id                 Int      @id @default(1)
+  toleransiSelisihKg Float    @default(2.5)
+  maksWaktuTinjauJam Int      @default(12)
+  updatedAt          DateTime @updatedAt
+}
+
+model Mitra {
+  id                 String   @id
+  nama               String
+  peran              String   // 'sumber' | 'pengolah'
+  penanggungJawab    String
+  telepon            String
+  email              String   @unique
+  passwordHash       String
+  alamat             String
+  kecamatan          String
+  lat                Float?
+  lng                Float?
+  kategoriIds        String[] @default([])
+  estimasiKgPerHari  Float?
+  jalurId            String?
+  kapasitasKgPerHari Float?
+  statusVerifikasi   String   @default("Menunggu") // 'Menunggu' | 'Terverifikasi' | 'Ditolak'
+  alasan             String?
+  diajukanPada       DateTime @default(now())
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  jalur           JalurPemanfaatan? @relation(fields: [jalurId], references: [id])
+  batchSebagaiSumber   Batch[]      @relation("BatchSumber")
+  batchSebagaiPengolah Batch[]      @relation("BatchPengolah")
+
+  @@index([peran, statusVerifikasi])
+  @@index([jalurId, statusVerifikasi])
+  @@index([kecamatan])
+}
+
+model Batch {
+  kode            String    @id
+  sumberId        String
+  kategoriId      String
+  jalurId         String
+  pengolahId      String?
+  namaMaterial    String
+  beratKg         Float
+  beratDiterimaKg Float?
+  metode          String    // 'Diambil pengolah' | 'Diantar sumber'
+  status          String    @default("Diajukan")
+  alasan          String?
+  diajukanPada    DateTime  @default(now())
+  waktuDihasilkan DateTime?
+  jumlahFoto      Int       @default(0)
+  kondisi         String[]  @default([])
+  catatan         String?
+  jadwalSerah     DateTime?
+  kondisiTiba     String[]  @default([])
+  beratHasilKg    Float?
+  catatanProses   String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  sumber   Mitra            @relation("BatchSumber", fields: [sumberId], references: [id])
+  pengolah Mitra?           @relation("BatchPengolah", fields: [pengolahId], references: [id])
+  kategori KategoriMaterial @relation(fields: [kategoriId], references: [id])
+  jalur    JalurPemanfaatan @relation(fields: [jalurId], references: [id])
+  riwayat  RiwayatBatch[]
+
+  @@index([sumberId, diajukanPada(sort: Desc)])
+  @@index([pengolahId, status, jadwalSerah])
+  @@index([status, diajukanPada(sort: Desc)])
+  @@index([kategoriId])
+  @@index([jalurId])
+}
+
+model RiwayatBatch {
+  id         Int      @id @default(autoincrement())
+  batchKode  String
+  waktu      DateTime @default(now())
+  keterangan String
+
+  batch Batch @relation(fields: [batchKode], references: [kode], onDelete: Cascade)
+
+  @@index([batchKode, waktu])
+}
