@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../logika/format.dart';
 import '../../logika/hitung.dart';
@@ -7,7 +8,7 @@ import '../../model/batch.dart';
 import '../../model/status.dart';
 import '../../navigasi/kerangka_peran.dart';
 import '../../navigasi/kerangka_tab.dart';
-import '../../state/bioroute_scope.dart';
+import '../../state/bioroute_state.dart';
 import '../../tema/ukuran.dart';
 import '../../tema/warna.dart';
 import '../../widget/ikon_kategori.dart';
@@ -39,7 +40,7 @@ class _LayarBatchTersediaState extends State<LayarBatchTersedia> {
 
   @override
   Widget build(BuildContext context) {
-    final data = BioRouteScope.of(context);
+    final data = context.watch<BioRouteState>();
     final teks = Theme.of(context).textTheme;
     final jalur = data.jalurById(data.pengguna?.jalurId);
     final semua = data.batchTersedia;
@@ -176,7 +177,7 @@ class _KartuTotal extends StatelessWidget {
               ],
             ),
           ),
-          RouteBadge(jalur: BioRouteScope.of(context).jalurById(jalurId)),
+          RouteBadge(jalur: context.watch<BioRouteState>().jalurById(jalurId)),
         ],
       ),
     );
@@ -195,7 +196,7 @@ class _KartuTersedia extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final data = BioRouteScope.of(context);
+    final data = context.watch<BioRouteState>();
     final teks = Theme.of(context).textTheme;
     final sumber = data.mitraById(batch.sumberId);
     final batas = batasTinjau(batch, data.parameter.maksWaktuTinjauJam);

@@ -2,11 +2,11 @@ import 'package:bioroute/data/mitra_dummy.dart';
 import 'package:bioroute/layar/pengolah/layar_update_proses.dart';
 import 'package:bioroute/logika/penerimaan.dart';
 import 'package:bioroute/model/status.dart';
-import 'package:bioroute/state/bioroute_scope.dart';
 import 'package:bioroute/state/bioroute_state.dart';
 import 'package:bioroute/tema/tema.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 const emailBudi = 'budi@rumahmaggot.id'; // Rumah Maggot Banyumas (MTR-102)
 const emailAgus = 'agus@kompostani.id'; // Kompos Tani Lestari (MTR-101)
@@ -18,8 +18,8 @@ Future<BioRouteState> buka(WidgetTester tester, String kode, {String email = ema
   addTearDown(tester.view.reset);
   final data = BioRouteState()..masuk(email, kataSandiDemo);
   await tester.pumpWidget(
-    BioRouteScope(
-      state: data,
+    ChangeNotifierProvider<BioRouteState>.value(
+      value: data,
       child: MaterialApp(
         theme: buatTema(),
         home: Scaffold(

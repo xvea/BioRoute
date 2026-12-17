@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../logika/format.dart';
 import '../../logika/hitung.dart';
@@ -6,7 +7,7 @@ import '../../logika/penerimaan.dart';
 import '../../logika/validasi.dart';
 import '../../model/batch.dart';
 import '../../model/status.dart';
-import '../../state/bioroute_scope.dart';
+import '../../state/bioroute_state.dart';
 import '../../tema/ukuran.dart';
 import '../../tema/warna.dart';
 import '../../widget/ikon_kategori.dart';
@@ -37,7 +38,7 @@ class _LayarKonfirmasiPenerimaanState extends State<LayarKonfirmasiPenerimaan> {
   }
 
   void _simpan(Batch batch) {
-    final data = BioRouteScope.baca(context);
+    final data = context.read<BioRouteState>();
     final error = cekBerat(_berat.text) ?? cekKondisiTiba(_kondisi);
     if (error != null) {
       tampilkanPesan(context, error, error: true);
@@ -58,7 +59,7 @@ class _LayarKonfirmasiPenerimaanState extends State<LayarKonfirmasiPenerimaan> {
 
   @override
   Widget build(BuildContext context) {
-    final data = BioRouteScope.of(context);
+    final data = context.watch<BioRouteState>();
     final batch = data.batchByKode(widget.kode);
     if (batch == null) {
       return Scaffold(

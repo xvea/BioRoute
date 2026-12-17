@@ -1,12 +1,12 @@
 import 'package:bioroute/data/mitra_dummy.dart';
 import 'package:bioroute/layar/sumber/layar_batch_saya.dart';
 import 'package:bioroute/layar/sumber/layar_detail_batch.dart';
-import 'package:bioroute/state/bioroute_scope.dart';
 import 'package:bioroute/state/bioroute_state.dart';
 import 'package:bioroute/tema/tema.dart';
 import 'package:bioroute/widget/kartu_batch.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 Future<BioRouteState> bukaBatchSaya(WidgetTester tester, {BioRouteState? state}) async {
   tester.view.physicalSize = const Size(1290, 9000);
@@ -14,8 +14,8 @@ Future<BioRouteState> bukaBatchSaya(WidgetTester tester, {BioRouteState? state})
   addTearDown(tester.view.reset);
   final data = (state ?? BioRouteState())..masuk('rina@dapursehat.id', kataSandiDemo);
   await tester.pumpWidget(
-    BioRouteScope(
-      state: data,
+    ChangeNotifierProvider<BioRouteState>.value(
+      value: data,
       child: MaterialApp(theme: buatTema(), home: const LayarBatchSaya()),
     ),
   );

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../logika/daftar_batch.dart';
 import '../../logika/format.dart';
 import '../../logika/hitung.dart';
 import '../../navigasi/kerangka_peran.dart';
 import '../../navigasi/kerangka_tab.dart';
-import '../../state/bioroute_scope.dart';
+import '../../state/bioroute_state.dart';
 import '../../tema/ukuran.dart';
 import '../../tema/warna.dart';
 import '../../widget/kartu_batch.dart';
@@ -33,7 +34,7 @@ class _LayarBatchSayaState extends State<LayarBatchSaya> {
 
   @override
   Widget build(BuildContext context) {
-    final data = BioRouteScope.of(context);
+    final data = context.watch<BioRouteState>();
     final teks = Theme.of(context).textTheme;
     final semua = data.batchSaya;
     final jumlah = hitungPerSaringan(semua);

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../logika/format.dart';
 import '../../logika/form_catat.dart';
 import '../../model/status.dart';
-import '../../state/bioroute_scope.dart';
 import '../../state/bioroute_state.dart';
 import '../../tema/ukuran.dart';
 import '../../tema/warna.dart';
@@ -50,7 +50,7 @@ class _LayarCatatBatchState extends State<LayarCatatBatch> {
     // Mode revisi: isi form dari batch yang ada (cukup sekali, saat layar pertama dibuka)
     final kode = widget.kodeRevisi;
     if (kode != null && _draft.kategoriId == null) {
-      final batch = BioRouteScope.baca(context).batchByKode(kode);
+      final batch = context.read<BioRouteState>().batchByKode(kode);
       if (batch != null) _isiDari(DraftBatch.dariBatch(batch));
     }
   }
@@ -77,7 +77,7 @@ class _LayarCatatBatchState extends State<LayarCatatBatch> {
   }
 
   void _lanjut() {
-    final data = BioRouteScope.baca(context);
+    final data = context.read<BioRouteState>();
     _draft.namaMaterial = _nama.text;
     _draft.catatan = _catatan.text;
     final error = switch (_langkah) {
@@ -204,7 +204,7 @@ class _LayarCatatBatchState extends State<LayarCatatBatch> {
   // ---------- Langkah 1: foto & jenis ----------
 
   List<Widget> _langkahFotoJenis() {
-    final data = BioRouteScope.of(context);
+    final data = context.watch<BioRouteState>();
     final teks = Theme.of(context).textTheme;
     return [
       if (_modeRevisi) ...[_alasanRevisi(), const SizedBox(height: Ukuran.jarakBesar)],
@@ -313,7 +313,7 @@ class _LayarCatatBatchState extends State<LayarCatatBatch> {
   }
 
   Widget _alasanRevisi() {
-    final batch = BioRouteScope.of(context).batchByKode(widget.kodeRevisi);
+    final batch = context.watch<BioRouteState>().batchByKode(widget.kodeRevisi);
     return KotakInfo(
       judul: 'Alasan revisi',
       teks: batch?.alasan ?? 'Perbaiki data batch sesuai permintaan.',
@@ -432,7 +432,7 @@ class _LayarCatatBatchState extends State<LayarCatatBatch> {
   // ---------- Langkah 3: serah & kirim ----------
 
   List<Widget> _langkahSerahKirim() {
-    final data = BioRouteScope.of(context);
+    final data = context.watch<BioRouteState>();
     final mitra = data.pengguna;
     final teks = Theme.of(context).textTheme;
     final kategori = data.kategoriById(_draft.kategoriId);

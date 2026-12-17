@@ -1,11 +1,11 @@
 import 'package:bioroute/data/mitra_dummy.dart';
 import 'package:bioroute/layar/pengolah/layar_konfirmasi_penerimaan.dart';
 import 'package:bioroute/model/status.dart';
-import 'package:bioroute/state/bioroute_scope.dart';
 import 'package:bioroute/state/bioroute_state.dart';
 import 'package:bioroute/tema/tema.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 const emailAgus = 'agus@kompostani.id'; // Kompos Tani Lestari (MTR-101), punya BR-2611-006 Dijadwalkan
 
@@ -16,8 +16,8 @@ Future<BioRouteState> buka(WidgetTester tester, String kode) async {
   addTearDown(tester.view.reset);
   final data = BioRouteState()..masuk(emailAgus, kataSandiDemo);
   await tester.pumpWidget(
-    BioRouteScope(
-      state: data,
+    ChangeNotifierProvider<BioRouteState>.value(
+      value: data,
       child: MaterialApp(
         theme: buatTema(),
         home: Scaffold(
