@@ -10,7 +10,9 @@ import '../layar/sumber/layar_beranda_sumber.dart';
 import '../layar/sumber/layar_catat_batch.dart';
 import '../model/status.dart';
 import '../state/bioroute_state.dart';
+import '../widget/segarkan.dart';
 import 'kerangka_tab.dart';
+import 'penyegar_otomatis.dart';
 
 /// Urutan tab Mitra Sumber, dipakai bersama [KerangkaTab.pindah].
 abstract final class TabSumber {
@@ -36,29 +38,38 @@ class KerangkaSumber extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = context.watch<BioRouteState>();
     final perluRevisi = data.batchSaya.where((b) => b.status == StatusBatch.perluRevisi).length;
-    return KerangkaTab(
-      tab: [
-        const ItemTab(
-          label: 'Beranda',
-          ikon: Icons.dashboard_outlined,
-          ikonAktif: Icons.dashboard,
-          layar: LayarBerandaSumber(),
-        ),
-        const ItemTab(
-          label: 'Catat',
-          ikon: Icons.edit_note_outlined,
-          ikonAktif: Icons.edit_note,
-          layar: LayarCatatBatch(),
-        ),
-        ItemTab(
-          label: 'Batch',
-          ikon: Icons.inventory_2_outlined,
-          ikonAktif: Icons.inventory_2,
-          layar: const LayarBatchSaya(),
-          jumlah: perluRevisi,
-        ),
-        const ItemTab(label: 'Profil', ikon: Icons.person_outline, ikonAktif: Icons.person, layar: LayarProfil()),
-      ],
+    return PenyegarOtomatis(
+      child: KerangkaTab(
+        onPindah: () => context.read<BioRouteState>().muatOtomatis(),
+        atasNavigasi: const PitaStatusData(),
+        tab: [
+          const ItemTab(
+            label: 'Beranda',
+            ikon: Icons.dashboard_outlined,
+            ikonAktif: Icons.dashboard,
+            layar: Segarkan(child: LayarBerandaSumber()),
+          ),
+          const ItemTab(
+            label: 'Catat',
+            ikon: Icons.edit_note_outlined,
+            ikonAktif: Icons.edit_note,
+            layar: LayarCatatBatch(),
+          ),
+          ItemTab(
+            label: 'Batch',
+            ikon: Icons.inventory_2_outlined,
+            ikonAktif: Icons.inventory_2,
+            layar: const Segarkan(child: LayarBatchSaya()),
+            jumlah: perluRevisi,
+          ),
+          const ItemTab(
+            label: 'Profil',
+            ikon: Icons.person_outline,
+            ikonAktif: Icons.person,
+            layar: Segarkan(child: LayarProfil()),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -70,29 +81,38 @@ class KerangkaPengolah extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final data = context.watch<BioRouteState>();
-    return KerangkaTab(
-      tab: [
-        const ItemTab(
-          label: 'Beranda',
-          ikon: Icons.dashboard_outlined,
-          ikonAktif: Icons.dashboard,
-          layar: LayarBerandaPengolah(),
-        ),
-        ItemTab(
-          label: 'Tersedia',
-          ikon: Icons.move_to_inbox_outlined,
-          ikonAktif: Icons.move_to_inbox,
-          layar: const LayarBatchTersedia(),
-          jumlah: data.batchTersedia.length,
-        ),
-        const ItemTab(
-          label: 'Penerimaan',
-          ikon: Icons.scale_outlined,
-          ikonAktif: Icons.scale,
-          layar: LayarPenerimaan(),
-        ),
-        const ItemTab(label: 'Profil', ikon: Icons.person_outline, ikonAktif: Icons.person, layar: LayarProfil()),
-      ],
+    return PenyegarOtomatis(
+      child: KerangkaTab(
+        onPindah: () => context.read<BioRouteState>().muatOtomatis(),
+        atasNavigasi: const PitaStatusData(),
+        tab: [
+          const ItemTab(
+            label: 'Beranda',
+            ikon: Icons.dashboard_outlined,
+            ikonAktif: Icons.dashboard,
+            layar: Segarkan(child: LayarBerandaPengolah()),
+          ),
+          ItemTab(
+            label: 'Tersedia',
+            ikon: Icons.move_to_inbox_outlined,
+            ikonAktif: Icons.move_to_inbox,
+            layar: const Segarkan(child: LayarBatchTersedia()),
+            jumlah: data.batchTersedia.length,
+          ),
+          const ItemTab(
+            label: 'Penerimaan',
+            ikon: Icons.scale_outlined,
+            ikonAktif: Icons.scale,
+            layar: Segarkan(child: LayarPenerimaan()),
+          ),
+          const ItemTab(
+            label: 'Profil',
+            ikon: Icons.person_outline,
+            ikonAktif: Icons.person,
+            layar: Segarkan(child: LayarProfil()),
+          ),
+        ],
+      ),
     );
   }
 }

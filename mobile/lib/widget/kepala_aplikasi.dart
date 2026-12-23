@@ -56,14 +56,16 @@ class KepalaAplikasi extends StatelessWidget implements PreferredSizeWidget {
   /// Dipanggil saat avatar diketuk (biasanya membuka tab Profil).
   final VoidCallback? onAvatar;
 
+  static const tinggi = 68.0;
+
   @override
-  Size get preferredSize => const Size.fromHeight(68);
+  Size get preferredSize => const Size.fromHeight(tinggi);
 
   @override
   Widget build(BuildContext context) {
     final teks = Theme.of(context).textTheme;
     return AppBar(
-      toolbarHeight: 68,
+      toolbarHeight: tinggi,
       automaticallyImplyLeading: false,
       titleSpacing: 16,
       title: Row(

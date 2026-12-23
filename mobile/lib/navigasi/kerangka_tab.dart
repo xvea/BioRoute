@@ -24,9 +24,15 @@ class ItemTab {
 /// Kerangka layar bertab: isi tab di atas, navigasi bawah di bawah.
 /// Isi setiap tab tetap tersimpan saat berpindah tab (IndexedStack), jadi isian form tidak hilang.
 class KerangkaTab extends StatefulWidget {
-  const KerangkaTab({super.key, required this.tab});
+  const KerangkaTab({super.key, required this.tab, this.onPindah, this.atasNavigasi});
 
   final List<ItemTab> tab;
+
+  /// Dipanggil setiap kali tab berganti.
+  final VoidCallback? onPindah;
+
+  /// Isi tambahan tepat di atas navigasi bawah, misalnya pita status koneksi.
+  final Widget? atasNavigasi;
 
   /// Pindah ke tab lain dari layar mana pun, termasuk dari layar yang dibuka dengan Navigator.push.
   /// Semua layar yang menumpuk di atas kerangka ditutup dulu, lalu tab berganti.
@@ -63,12 +69,20 @@ class _KerangkaTabState extends State<KerangkaTab> {
   void _pindah(int indeks) {
     if (indeks == _indeks || indeks < 0 || indeks >= widget.tab.length) return;
     setState(() => _indeks = indeks);
+    widget.onPindah?.call();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _indeks, children: [for (final tab in widget.tab) tab.layar]),
+      body: Column(
+        children: [
+          Expanded(
+            child: IndexedStack(index: _indeks, children: [for (final tab in widget.tab) tab.layar]),
+          ),
+          ?widget.atasNavigasi,
+        ],
+      ),
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: Warna.garis)),
