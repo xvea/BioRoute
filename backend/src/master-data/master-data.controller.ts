@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, Put, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { Roles } from '../auth/roles.decorator.js';
 import { RolesGuard } from '../auth/roles.guard.js';
@@ -10,11 +11,13 @@ import {
 } from './dto/master-data.dto.js';
 import { MasterDataService } from './master-data.service.js';
 
+@ApiTags('Master Data')
 @Controller()
 export class MasterDataController {
   constructor(private readonly masterDataService: MasterDataService) {}
 
   @Get('master-data')
+  @ApiOperation({ summary: 'Ambil semua kategori material, jalur pemanfaatan, dan parameter verifikasi (cached)' })
   getAll() {
     return this.masterDataService.getAll();
   }
@@ -22,6 +25,8 @@ export class MasterDataController {
   @Post('admin/kategori')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('REGIONAL_ADMIN')
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Tambah kategori material baru (Admin)' })
   tambahKategori(@Body() dto: CreateKategoriDto) {
     return this.masterDataService.tambahKategori(dto);
   }

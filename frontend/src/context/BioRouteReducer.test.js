@@ -364,13 +364,17 @@ describe('UBAH_PARAMETER', () => {
   });
 });
 
-describe('data awal', () => {
-  it('mitra Ditolak menyimpan alasannya di properti alasan (sama dengan yang ditulis TOLAK_MITRA)', () => {
-    const mitraDitolak = stateAwal.daftarMitra.filter((mitra) => mitra.statusVerifikasi === STATUS_VERIFIKASI.DITOLAK);
+describe('MUAT_DATA dan stateAwal', () => {
+  it('stateAwal kosong sebelum data dimuat dari database, dan MUAT_DATA mengisi state', () => {
+    expect(stateAwal.daftarBatch).toEqual([]);
+    expect(stateAwal.daftarMitra).toEqual([]);
 
-    expect(mitraDitolak.length).toBeGreaterThan(0);
-    for (const mitra of mitraDitolak) {
-      expect(mitra.alasan).toBeTruthy();
-    }
+    const stateDimuat = bioRouteReducer(stateAwal, {
+      type: JENIS_AKSI.MUAT_DATA,
+      payload: stateUji,
+    });
+
+    expect(stateDimuat.daftarBatch).toHaveLength(2);
+    expect(stateDimuat.daftarMitra).toHaveLength(5);
   });
 });

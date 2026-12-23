@@ -4,9 +4,30 @@ import type { CreateKategoriDto, UpdateKategoriDto, UpdateParameterDto } from '.
 
 @Injectable()
 export class MasterDataService {
+  private static readonly CACHE_TTL_MS = 60_000;
+  private cache: { data: Awaited<ReturnType<MasterDataService['fetchAllFromDb']>>; expiresAt: number } | null =
+    null;
+
   constructor(private readonly prisma: PrismaService) {}
 
+  invalidateCache() {
+    this.cache = null;
+  }
+
   async getAll() {
+    if (this.cache && Date.now() < this.cache.expiresAt) {
+      return this.cache.data;
+    }
+
+    const data = await this.fetchAllFromDb();
+    this.cache = {
+      data,
+      expiresAt: Date.now() + MasterDataService.CACHE_TTL_MS,
+    };
+    return data;
+  }
+
+  private async fetchAllFromDb() {
     const [kategori, jalur, parameter] = await Promise.all([
       this.prisma.kategoriMaterial.findMany({ orderBy: { id: 'asc' } }),
       this.prisma.jalurPemanfaatan.findMany({ orderBy: { id: 'asc' } }),
@@ -64,6 +85,8 @@ export class MasterDataService {
       },
     });
 
+    this.invalidateCache();
+
     return {
       ok: true,
       data: {
@@ -97,6 +120,8 @@ export class MasterDataService {
       },
     });
 
+    this.invalidateCache();
+
     return {
       ok: true,
       data: {
@@ -117,6 +142,8 @@ export class MasterDataService {
       where: { id },
       data: { aktif: aktif ?? !existing.aktif },
     });
+
+    this.invalidateCache();
 
     return {
       ok: true,
@@ -147,6 +174,8 @@ export class MasterDataService {
       data: { aktif: targetAktif },
     });
 
+    this.invalidateCache();
+
     return {
       ok: true,
       data: {
@@ -172,6 +201,8 @@ export class MasterDataService {
         maksWaktuTinjauJam: dto.maksWaktuTinjauJam,
       },
     });
+
+    this.invalidateCache();
 
     return {
       ok: true,

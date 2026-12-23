@@ -24,6 +24,11 @@ function isValidJWT(token) {
       return false;
     }
 
+    // Khusus dashboard admin: hanya izinkan role REGIONAL_ADMIN
+    if (payload.role && payload.role !== 'REGIONAL_ADMIN') {
+      return false;
+    }
+
     return true;
   } catch {
     return false;

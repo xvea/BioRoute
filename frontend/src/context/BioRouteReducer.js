@@ -1,9 +1,6 @@
 import { STATUS_BATCH, STATUS_VERIFIKASI } from '@/lib/constants';
 import { cariById, pengolahUntukJalur } from '@/lib/hitung';
 import { cekKategori, cekParameter, ubahKeAngka } from '@/lib/validasi';
-import { daftarBatch } from '@/lib/data/batch';
-import { daftarMitra } from '@/lib/data/mitra';
-import { kategoriMaterial, jalurPemanfaatan, parameterVerifikasi } from '@/lib/data/masterData';
 
 // Reducer = satu-satunya tempat yang boleh mengubah data BioRoute di web admin.
 // Halaman tidak mengubah data sendiri; halaman hanya mengirim "aksi" (dispatch), lalu reducer memutuskan data baru berdasarkan aturan bisnis.
@@ -13,6 +10,7 @@ import { kategoriMaterial, jalurPemanfaatan, parameterVerifikasi } from '@/lib/d
  * Memakai konstanta supaya salah ketik langsung diketahui.
  */
 export const JENIS_AKSI = {
+  MUAT_DATA: 'MUAT_DATA',
   SETUJUI_BATCH: 'SETUJUI_BATCH',
   MINTA_REVISI_BATCH: 'MINTA_REVISI_BATCH',
   TOLAK_BATCH: 'TOLAK_BATCH',
@@ -26,14 +24,17 @@ export const JENIS_AKSI = {
 };
 
 /**
- * Data awal aplikasi, diambil dari data contoh di src/lib/data.
+ * Data awal aplikasi sebelum selesai dimuat dari database backend.
  */
 export const stateAwal = {
-  daftarBatch,
-  daftarMitra,
-  kategoriMaterial,
-  jalurPemanfaatan,
-  parameterVerifikasi,
+  daftarBatch: [],
+  daftarMitra: [],
+  kategoriMaterial: [],
+  jalurPemanfaatan: [],
+  parameterVerifikasi: {
+    toleransiSelisihKg: 2.5,
+    maksWaktuTinjauJam: 12,
+  },
 };
 
 /**
@@ -95,6 +96,18 @@ function idKategoriBerikutnya(daftarKategori) {
  */
 export function bioRouteReducer(state, aksi) {
   switch (aksi.type) {
+    case JENIS_AKSI.MUAT_DATA: {
+      const { daftarBatch, daftarMitra, kategoriMaterial, jalurPemanfaatan, parameterVerifikasi } = aksi.payload;
+      return {
+        ...state,
+        daftarBatch: daftarBatch ?? state.daftarBatch,
+        daftarMitra: daftarMitra ?? state.daftarMitra,
+        kategoriMaterial: kategoriMaterial ?? state.kategoriMaterial,
+        jalurPemanfaatan: jalurPemanfaatan ?? state.jalurPemanfaatan,
+        parameterVerifikasi: parameterVerifikasi ?? state.parameterVerifikasi,
+      };
+    }
+
     case JENIS_AKSI.SETUJUI_BATCH: {
       const { kode, pengolahId, waktu } = aksi.payload;
       const batch = cariBatchDiajukan(state, kode);

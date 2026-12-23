@@ -245,25 +245,13 @@ export default function AdminLoginPage() {
         </article>
 
         {/* RIGHT PANEL: AUTHENTICATION FORM */}
-        <section className="bg-white p-8 sm:p-10 flex flex-col justify-between">
-          <div>
-            {/* Header: Chip Badge & Titles */}
-            <header>
-              <div className="inline-flex items-center gap-1.5 bg-sukses-muda text-sukses text-xs font-medium px-3 py-1 rounded-full mb-3">
-                <span className="text-xs leading-none">●</span>
-                <span>Khusus Admin</span>
-              </div>
-              <h2 className="text-2xl font-bold text-teks tracking-tight">Masuk sebagai Admin</h2>
-              <p className="text-xs text-teks-redup mt-1 mb-6">
-                Kelola verifikasi mitra, batch residu, laporan, dan pengaturan.
-              </p>
-            </header>
-
+        <section className="bg-white p-8 sm:p-10 flex flex-col justify-center">
+          <div className="w-full">
             {/* Success State View */}
             {status === 'success' ? (
               <div
                 role="status"
-                className="bg-sukses-muda border border-sukses/20 rounded-2xl p-6 text-center animate-fade-in my-4"
+                className="bg-sukses-muda border border-sukses/20 rounded-2xl p-6 text-center animate-fade-in"
               >
                 <div className="w-12 h-12 rounded-full bg-sukses text-white flex items-center justify-center mx-auto mb-3 shadow-sm">
                   <Check className="w-6 h-6 stroke-[2.5]" aria-hidden="true" />
@@ -278,8 +266,21 @@ export default function AdminLoginPage() {
                 </div>
               </div>
             ) : (
-              /* Interactive Form */
-              <form onSubmit={handleSubmit} noValidate className="space-y-4">
+              <>
+                {/* Header: Chip Badge & Titles */}
+                <header>
+                  <div className="inline-flex items-center gap-1.5 bg-sukses-muda text-sukses text-xs font-medium px-3 py-1 rounded-full mb-3">
+                    <span className="text-xs leading-none">●</span>
+                    <span>Khusus Admin</span>
+                  </div>
+                  <h2 className="text-2xl font-bold text-teks tracking-tight">Masuk sebagai Admin</h2>
+                  <p className="text-xs text-teks-redup mt-1 mb-6">
+                    Kelola verifikasi mitra, batch residu, laporan, dan pengaturan.
+                  </p>
+                </header>
+
+                {/* Interactive Form */}
+                <form onSubmit={handleSubmit} noValidate className="space-y-4">
                 {/* Robust Error Alert with Interactive Retry */}
                 {status === 'error' && (
                   <aside
@@ -433,14 +434,9 @@ export default function AdminLoginPage() {
                   </button>
                 </div>
               </form>
+              </>
             )}
           </div>
-
-          {/* Footer Notice */}
-          <footer className="pt-6 mt-6 border-t border-garis">
-            <p className="text-[11px] font-medium text-teks-redup text-center">BioRoute - versi beta</p>
-            <p className="text-[10px] text-teks-redup/80 text-center mt-1">Akses khusus administrator BioRoute.</p>
-          </footer>
         </section>
       </section>
     </main>

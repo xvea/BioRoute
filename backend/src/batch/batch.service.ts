@@ -35,19 +35,51 @@ export class BatchService {
       status?: string;
       kategoriId?: string;
       jalurId?: string;
+      page?: number;
+      limit?: number;
     },
   ) {
     const sumberId = filter.sumberId === 'me' ? user.sub : filter.sumberId;
     const pengolahId = filter.pengolahId === 'me' ? user.sub : filter.pengolahId;
 
+    const where = {
+      ...(sumberId ? { sumberId } : {}),
+      ...(pengolahId ? { pengolahId } : {}),
+      ...(filter.status ? { status: filter.status } : {}),
+      ...(filter.kategoriId ? { kategoriId: filter.kategoriId } : {}),
+      ...(filter.jalurId ? { jalurId: filter.jalurId } : {}),
+    };
+
+    const hasPagination = filter.page !== undefined || filter.limit !== undefined;
+    const page = Math.max(1, Number(filter.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(filter.limit) || 20));
+
+    if (hasPagination) {
+      const [batches, total] = await Promise.all([
+        this.prisma.batch.findMany({
+          where,
+          include: { riwayat: { orderBy: { waktu: 'asc' } } },
+          orderBy: { diajukanPada: 'desc' },
+          skip: (page - 1) * limit,
+          take: limit,
+        }),
+        this.prisma.batch.count({ where }),
+      ]);
+
+      return {
+        ok: true,
+        data: batches.map(toBatchResponse),
+        meta: {
+          total,
+          page,
+          limit,
+          totalPages: Math.ceil(total / limit),
+        },
+      };
+    }
+
     const batches = await this.prisma.batch.findMany({
-      where: {
-        ...(sumberId ? { sumberId } : {}),
-        ...(pengolahId ? { pengolahId } : {}),
-        ...(filter.status ? { status: filter.status } : {}),
-        ...(filter.kategoriId ? { kategoriId: filter.kategoriId } : {}),
-        ...(filter.jalurId ? { jalurId: filter.jalurId } : {}),
-      },
+      where,
       include: { riwayat: { orderBy: { waktu: 'asc' } } },
       orderBy: { diajukanPada: 'desc' },
     });
