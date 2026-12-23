@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../logika/format.dart';
+import '../../logika/foto.dart';
 import '../../logika/form_catat.dart';
 import '../../model/status.dart';
 import '../../state/bioroute_state.dart';
@@ -343,24 +343,11 @@ class _LayarCatatBatchState extends State<LayarCatatBatch> {
     }
   }
 
-  Uint8List? _bytesDariDataUrl(String dataUrl) {
-    final idx = dataUrl.indexOf(',');
-    if (idx < 0) return null;
-    final payload = dataUrl.substring(idx + 1).trim();
-    if (payload.isEmpty) return null;
-    try {
-      final bytes = base64Decode(payload);
-      return bytes.isEmpty ? null : bytes;
-    } catch (_) {
-      return null;
-    }
-  }
-
   Widget _slotFoto(int indeks) {
     final teks = Theme.of(context).textTheme;
     final terisi = indeks < _draft.jumlahFoto;
     final berikutnya = indeks == _draft.jumlahFoto;
-    final bytes = terisi && indeks < _draft.fotoUrls.length ? _bytesDariDataUrl(_draft.fotoUrls[indeks]) : null;
+    final bytes = terisi && indeks < _draft.fotoUrls.length ? bytesDariDataUrl(_draft.fotoUrls[indeks]) : null;
     return AspectRatio(
       aspectRatio: 1,
       child: _KartuPilihan(

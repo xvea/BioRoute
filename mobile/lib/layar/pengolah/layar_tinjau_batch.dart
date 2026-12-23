@@ -8,6 +8,7 @@ import '../../model/status.dart';
 import '../../state/bioroute_state.dart';
 import '../../tema/ukuran.dart';
 import '../../tema/warna.dart';
+import '../../widget/deret_foto.dart';
 import '../../widget/kartu.dart';
 import '../../widget/route_badge.dart';
 import '../../widget/status_badge.dart';
@@ -200,17 +201,7 @@ class _LayarTinjauBatchState extends State<LayarTinjauBatch> {
           const KepalaBagian(judul: 'Foto material'),
           Text('${batch.jumlahFoto} foto dari sumber', style: teks.bodySmall),
           const SizedBox(height: Ukuran.jarakKecil),
-          if (batch.jumlahFoto == 0)
-            const FotoPlaceholder(lebar: double.infinity, tinggi: 72, label: 'Tidak ada foto')
-          else
-            Row(
-              children: [
-                for (var i = 0; i < batch.jumlahFoto; i++) ...[
-                  if (i > 0) const SizedBox(width: Ukuran.jarakKecil),
-                  Expanded(child: FotoPlaceholder(tinggi: 88, label: 'Foto ${i + 1}')),
-                ],
-              ],
-            ),
+          DeretFoto(batch: batch),
           const SizedBox(height: Ukuran.jarakBagian),
 
           // Rincian pengajuan

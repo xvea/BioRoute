@@ -9,6 +9,7 @@ import '../../model/status.dart';
 import '../../state/bioroute_state.dart';
 import '../../tema/ukuran.dart';
 import '../../tema/warna.dart';
+import '../../widget/deret_foto.dart';
 import '../../widget/ikon_kategori.dart';
 import '../../widget/kartu.dart';
 import '../../widget/route_badge.dart';
@@ -168,14 +169,7 @@ class LayarDetailBatch extends StatelessWidget {
                 const SizedBox(height: Ukuran.jarakSedang),
                 Text('${batch.jumlahFoto} foto', style: teks.bodySmall),
                 const SizedBox(height: Ukuran.jarakKecil),
-                Row(
-                  children: [
-                    for (var i = 0; i < batch.jumlahFoto; i++) ...[
-                      if (i > 0) const SizedBox(width: Ukuran.jarakKecil),
-                      const Expanded(child: FotoPlaceholder(tinggi: 72)),
-                    ],
-                  ],
-                ),
+                DeretFoto(batch: batch),
               ],
             ),
           ),
