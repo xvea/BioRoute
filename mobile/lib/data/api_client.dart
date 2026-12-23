@@ -327,9 +327,9 @@ class BioRouteApiClient {
     String? catatan,
   }) async {
     final data = await _request('PATCH', '/batch/${Uri.encodeComponent(kode)}/proses', body: {
-      'tujuan': tujuan.label,
+      'status': tujuan.label,
       if (beratHasilKg != null) 'beratHasilKg': beratHasilKg,
-      if (catatan != null && catatan.trim().isNotEmpty) 'catatan': catatan.trim(),
+      if (catatan != null && catatan.trim().isNotEmpty) 'catatanProses': catatan.trim(),
     });
     return Batch.fromJson(data['data'] as Map<String, dynamic>);
   }
