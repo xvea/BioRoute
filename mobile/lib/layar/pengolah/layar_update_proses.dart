@@ -51,19 +51,20 @@ class _LayarUpdateProsesState extends State<LayarUpdateProses> {
     super.dispose();
   }
 
-  void _simpan(Batch batch) {
+  Future<void> _simpan(Batch batch) async {
     final data = context.read<BioRouteState>();
     final errorBerat = cekBeratHasil(_hasil.text, batch.beratDiterimaKg ?? batch.beratKg);
     if (errorBerat != null) {
       tampilkanPesan(context, errorBerat, error: true);
       return;
     }
-    final hasil = data.updateProses(
+    final hasil = await data.updateProses(
       batch.kode,
       tujuan: _tujuan!.status,
       beratHasilKg: ubahKeAngka(_hasil.text),
       catatan: _catatan.text,
     );
+    if (!mounted) return;
     if (!hasil.berhasil) {
       tampilkanPesan(context, hasil.pesanError!, error: true);
       return;

@@ -16,6 +16,13 @@ enum StatusBatch {
 
   /// Teks yang ditampilkan ke pengguna.
   final String label;
+
+  static StatusBatch dariLabel(String? nilai) {
+    return StatusBatch.values.firstWhere(
+      (e) => e.label == nilai,
+      orElse: () => StatusBatch.diajukan,
+    );
+  }
 }
 
 /// Status verifikasi akun mitra oleh admin.
@@ -27,6 +34,13 @@ enum StatusVerifikasi {
   const StatusVerifikasi(this.label);
 
   final String label;
+
+  static StatusVerifikasi dariLabel(String? nilai) {
+    return StatusVerifikasi.values.firstWhere(
+      (e) => e.label == nilai,
+      orElse: () => StatusVerifikasi.menunggu,
+    );
+  }
 }
 
 /// Peran mitra di aplikasi mobile.
@@ -37,6 +51,13 @@ enum PeranMitra {
   const PeranMitra(this.label);
 
   final String label;
+
+  String get kodeApi => this == PeranMitra.sumber ? 'sumber' : 'pengolah';
+
+  static PeranMitra dariKode(String? nilai) {
+    if (nilai == 'pengolah' || nilai == PeranMitra.pengolah.label) return PeranMitra.pengolah;
+    return PeranMitra.sumber;
+  }
 }
 
 /// Cara material berpindah dari sumber ke pengolah (tanpa kurir).
@@ -47,4 +68,11 @@ enum MetodeSerah {
   const MetodeSerah(this.label);
 
   final String label;
+
+  static MetodeSerah dariLabel(String? nilai) {
+    return MetodeSerah.values.firstWhere(
+      (e) => e.label == nilai,
+      orElse: () => MetodeSerah.diambilPengolah,
+    );
+  }
 }

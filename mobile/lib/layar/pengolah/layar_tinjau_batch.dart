@@ -65,14 +65,15 @@ class _LayarTinjauBatchState extends State<LayarTinjauBatch> {
     setState(() => _jadwal = gabungWaktu(_jadwal, jam: jam.hour, menit: jam.minute));
   }
 
-  void _terima(Batch batch) {
+  Future<void> _terima(Batch batch) async {
     final data = context.read<BioRouteState>();
     final error = cekJadwal(_jadwal, DateTime.now());
     if (error != null) {
       tampilkanPesan(context, error, error: true);
       return;
     }
-    final hasil = data.terimaBatch(batch.kode, metode: _metode ?? batch.metode, jadwal: _jadwal);
+    final hasil = await data.terimaBatch(batch.kode, metode: _metode ?? batch.metode, jadwal: _jadwal);
+    if (!mounted) return;
     if (!hasil.berhasil) {
       tampilkanPesan(context, hasil.pesanError!, error: true);
       return;
@@ -393,11 +394,12 @@ class _LembarTindakLanjutState extends State<_LembarTindakLanjut> {
     super.dispose();
   }
 
-  void _kirim() {
+  Future<void> _kirim() async {
     final data = context.read<BioRouteState>();
     final hasil = _pilihan == TindakLanjut.tolak
-        ? data.tolakBatch(widget.kode, _alasan.text)
-        : data.mintaRevisi(widget.kode, _alasan.text);
+        ? await data.tolakBatch(widget.kode, _alasan.text)
+        : await data.mintaRevisi(widget.kode, _alasan.text);
+    if (!mounted) return;
     if (!hasil.berhasil) {
       setState(() => _error = hasil.pesanError);
       return;

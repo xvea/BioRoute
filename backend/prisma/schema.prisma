@@ -102,6 +102,7 @@ model Batch {
   diajukanPada    DateTime  @default(now())
   waktuDihasilkan DateTime?
   jumlahFoto      Int       @default(0)
+  fotoUrls        String[]  @default([])
   kondisi         String[]  @default([])
   catatan         String?
   jadwalSerah     DateTime?

@@ -121,7 +121,7 @@ class LayarProfil extends StatelessWidget {
             label: const Text('Keluar'),
           ),
           const SizedBox(height: Ukuran.jarakBesar),
-          Text('BioRoute Mobile · versi demo (data contoh)', textAlign: TextAlign.center, style: teks.bodySmall),
+          Text('BioRoute Mobile', textAlign: TextAlign.center, style: teks.bodySmall),
         ],
       ),
     );

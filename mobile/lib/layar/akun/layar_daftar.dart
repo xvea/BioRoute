@@ -71,7 +71,7 @@ class _LayarDaftarState extends State<LayarDaftar> {
     if (!isianBenar || _errorPilihan != null) return;
 
     final kapasitas = ubahKeAngka(_kapasitas.text);
-    final hasil = context.read<BioRouteState>().daftar(
+    final hasil = await context.read<BioRouteState>().daftar(
       peran: _peran,
       nama: _nama.text,
       penanggungJawab: _penanggungJawab.text,
@@ -84,6 +84,7 @@ class _LayarDaftarState extends State<LayarDaftar> {
       jalurId: _jalurId,
       kapasitasKgPerHari: _peran == PeranMitra.pengolah ? kapasitas : null,
     );
+    if (!mounted) return;
     if (!hasil.berhasil) {
       tampilkanPesan(context, hasil.pesanError!, error: true);
       return;
