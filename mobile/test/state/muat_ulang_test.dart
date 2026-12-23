@@ -88,7 +88,7 @@ void main() {
 
   test('batch yang sudah ikut terambil sebelum jawaban ajukan datang tidak dobel', () async {
     final state = await server.masuk(emailRina);
-    final penahan = server.tahanAjukan = Completer<void>();
+    final penahan = server.tahanKirim = Completer<void>();
     final kirim = ajukan(state);
     await pumpEventQueue();
     await state.muatUlangData();

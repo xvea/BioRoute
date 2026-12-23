@@ -22,8 +22,11 @@ class ServerPalsu {
   /// Kalau diisi, jawaban `GET /batch` ditahan sampai penahan ini selesai.
   Completer<void>? tahanBatch;
 
-  /// Kalau diisi, jawaban `POST /batch` ditahan. Batch-nya sendiri sudah tersimpan di server.
-  Completer<void>? tahanAjukan;
+  /// Kalau diisi, jawaban login dan semua kiriman ditahan. Datanya sendiri sudah tersimpan di server.
+  Completer<void>? tahanKirim;
+
+  /// Semua kiriman yang mengubah data, contoh "POST /batch/BR-2612-001/terima".
+  final kiriman = <String>[];
 
   /// Jam yang dipakai state, bisa dimajukan.
   DateTime jam = DateTime.parse('2026-12-23T17:00:00+07:00');
@@ -40,18 +43,12 @@ class ServerPalsu {
   Future<http.Response> _jawab(http.Request permintaan) async {
     final jalur = permintaan.url.path.replaceFirst('/api/v1', '');
     if (jalur == '/auth/login') {
+      await tahanKirim?.future;
       final email = (jsonDecode(permintaan.body) as Map<String, dynamic>)['email'];
       final mitra = mitraDummy.firstWhere((m) => m.email == email);
       return _json({'token': 'token-${mitra.id}', 'mitra': _jsonMitra(mitra)});
     }
-    if (permintaan.method != 'GET') {
-      if (jalur != '/batch') return _json({'ok': true});
-      final isi = jsonDecode(permintaan.body) as Map<String, dynamic>;
-      final baru = jsonBatch('BR-2612-${(batch.length + 1).toString().padLeft(3, '0')}', nama: isi['namaMaterial']);
-      batch.add(baru);
-      await tahanAjukan?.future;
-      return _json({'data': baru});
-    }
+    if (permintaan.method != 'GET') return _simpan(permintaan, jalur);
     if (statusGet != 200) return _json({'message': 'Server sedang bermasalah.'}, statusGet);
     switch (jalur) {
       case '/mitra':
@@ -72,6 +69,32 @@ class ServerPalsu {
           ],
         });
     }
+  }
+
+  Future<http.Response> _simpan(http.Request permintaan, String jalur) async {
+    kiriman.add('${permintaan.method} $jalur');
+    final isi = permintaan.body.isEmpty ? <String, dynamic>{} : jsonDecode(permintaan.body) as Map<String, dynamic>;
+    final bagian = jalur.split('/'); // ['', 'batch', kode, aksi]
+    final Map<String, Object?> jawaban;
+    if (jalur == '/batch') {
+      final baru = jsonBatch('BR-2612-${(batch.length + 1).toString().padLeft(3, '0')}', nama: isi['namaMaterial']);
+      batch.add(baru);
+      jawaban = {'data': baru};
+    } else if (bagian[1] == 'batch') {
+      final diubah = batch.firstWhere((b) => b['kode'] == bagian[2]);
+      diubah['status'] = switch (bagian.last) {
+        'terima' => 'Dijadwalkan',
+        'tolak' => 'Ditolak',
+        'revisi' => 'Perlu revisi',
+        'penerimaan' => 'Diterima di tujuan',
+        _ => isi['status'],
+      };
+      jawaban = {'data': diubah};
+    } else {
+      jawaban = {'ok': true, 'mitra': _jsonMitra(mitraDummy.first)};
+    }
+    await tahanKirim?.future;
+    return _json(jawaban);
   }
 
   static http.Response _json(Object isi, [int status = 200]) =>

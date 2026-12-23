@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:bioroute/data/api_client.dart';
@@ -121,6 +122,64 @@ void main() {
       expect(server.isiTerakhir, {'alasan': 'Material sudah busuk.'});
       await server.api.mintaRevisi('BR-2612-001', 'Foto kurang jelas.');
       expect(server.isiTerakhir, {'alasan': 'Foto kurang jelas.'});
+    });
+  });
+
+  // Server Render tidur kalau lama tidak dipakai: awalnya menjawab 502, lalu butuh sekitar 35 detik untuk bangun.
+  group('server sedang bangun', () {
+    late int jumlahPanggilan;
+
+    /// API yang menjawab dengan [kode] secara berurutan. Kode terakhir dipakai seterusnya, null = tidak pernah menjawab.
+    BioRouteApiClient apiMenjawab(List<int?> kode) {
+      jumlahPanggilan = 0;
+      return BioRouteApiClient(
+        baseUrl: 'http://server-palsu/api/v1',
+        batasWaktu: const Duration(milliseconds: 20),
+        jedaUlang: Duration.zero,
+        client: MockClient((_) async {
+          final jawaban = kode[jumlahPanggilan < kode.length ? jumlahPanggilan : kode.length - 1];
+          jumlahPanggilan++;
+          if (jawaban == null) return Completer<http.Response>().future;
+          return http.Response(jawaban == 200 ? '{"data": [], "token": "t", "mitra": {}}' : '<html>', jawaban);
+        }),
+      );
+    }
+
+    Matcher gagalDengan(String pesan) =>
+        throwsA(isA<ApiException>().having((e) => e.message, 'pesan', contains(pesan)));
+
+    Future<void> tolak(BioRouteApiClient api) => api.tolakBatch('BR-2612-001', 'Material sudah busuk.');
+
+    test('batas waktu bawaan cukup untuk server yang baru bangun', () {
+      expect(BioRouteApiClient().batasWaktu, greaterThanOrEqualTo(const Duration(seconds: 45)));
+    });
+
+    test('membaca data dan login dicoba lagi sampai server siap', () async {
+      expect(await apiMenjawab([502, 503, 200]).ambilDaftarBatch(), isEmpty);
+      expect(jumlahPanggilan, 3);
+      expect((await apiMenjawab([502, 200]).login('rina@dapursehat.id', 'x')).token, 't');
+      expect(jumlahPanggilan, 2);
+    });
+
+    test('percobaan ulang ada batasnya', () async {
+      await expectLater(apiMenjawab([502]).ambilDaftarBatch(), gagalDengan('Server sedang bangun.'));
+      expect(jumlahPanggilan, 6);
+    });
+
+    test('kiriman yang mengubah data tidak pernah diulang otomatis', () async {
+      await expectLater(tolak(apiMenjawab([502, 200])), gagalDengan('Server sedang bangun.'));
+      expect(jumlahPanggilan, 1);
+    });
+
+    test('tanpa jawaban: kiriman diingatkan mungkin sudah tersimpan, membaca data cukup coba lagi', () async {
+      await expectLater(tolak(apiMenjawab([null])), gagalDengan('mungkin sudah tersimpan'));
+      expect(jumlahPanggilan, 1);
+      await expectLater(apiMenjawab([null]).ambilDaftarBatch(), gagalDengan('Coba lagi sebentar lagi.'));
+    });
+
+    test('tidak ada internet memberi pesan cek koneksi', () async {
+      final api = BioRouteApiClient(client: MockClient((_) async => throw http.ClientException('putus')));
+      await expectLater(api.ambilDaftarBatch(), gagalDengan('Cek koneksi internetmu'));
     });
   });
 }
