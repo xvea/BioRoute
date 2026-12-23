@@ -190,12 +190,13 @@ class BioRouteApiClient {
   }
 
   Future<void> logout() async {
+    final permintaan = _request('POST', '/auth/logout');
+    // Token langsung dibuang, tidak menunggu jawaban server. Kalau menunggu, token akun berikutnya bisa ikut terhapus.
+    _token = null;
     try {
-      await _request('POST', '/auth/logout');
+      await permintaan;
     } catch (_) {
-      // Tetap bersihkan token lokal meskipun server tidak terjangkau
-    } finally {
-      _token = null;
+      // Tidak apa-apa kalau server tidak terjangkau, token di HP sudah dibuang
     }
   }
 
