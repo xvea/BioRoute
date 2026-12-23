@@ -5,6 +5,7 @@ import '../../state/bioroute_state.dart';
 import '../../tema/ukuran.dart';
 import '../../tema/warna.dart';
 import '../../widget/tata_letak.dart';
+import '../../widget/tombol_kirim.dart';
 import 'layar_daftar.dart';
 
 /// M0 Masuk. Satu layar masuk untuk Mitra Sumber dan Mitra Pengolah; peran ditentukan dari akunnya.
@@ -15,11 +16,10 @@ class LayarLogin extends StatefulWidget {
   State<LayarLogin> createState() => _LayarLoginState();
 }
 
-class _LayarLoginState extends State<LayarLogin> {
+class _LayarLoginState extends State<LayarLogin> with KirimSekali {
   final _email = TextEditingController();
   final _sandi = TextEditingController();
   var _sandiTersembunyi = true;
-  var _sedangMasuk = false;
   String? _pesanError;
 
   @override
@@ -30,18 +30,13 @@ class _LayarLoginState extends State<LayarLogin> {
   }
 
   Future<void> _masuk() async {
-    if (_sedangMasuk) return;
+    if (mengirim) return;
     FocusScope.of(context).unfocus();
-    setState(() {
-      _sedangMasuk = true;
-      _pesanError = null;
-    });
-    final hasil = await context.read<BioRouteState>().masuk(_email.text, _sandi.text);
-    if (!mounted) return;
-    setState(() {
-      _sedangMasuk = false;
-      if (!hasil.berhasil) _pesanError = hasil.pesanError;
-    });
+    setState(() => _pesanError = null);
+    final data = context.read<BioRouteState>();
+    final hasil = await kirimSekali(() => data.masuk(_email.text, _sandi.text));
+    if (!mounted || hasil == null) return;
+    setState(() => _pesanError = hasil.pesanError);
   }
 
   @override
@@ -121,17 +116,20 @@ class _LayarLoginState extends State<LayarLogin> {
               KotakInfo(teks: _pesanError!, jenis: JenisInfo.bahaya),
             ],
             const SizedBox(height: Ukuran.jarakBagian),
-            FilledButton.icon(
-              onPressed: _sedangMasuk ? null : _masuk,
-              iconAlignment: IconAlignment.end,
-              icon: _sedangMasuk
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                    )
-                  : const Icon(Icons.arrow_forward),
-              label: Text(_sedangMasuk ? 'Memeriksa...' : 'Masuk'),
+            if (tungguLama) ...[
+              const KotakInfo(
+                teks: 'Server sedang bangun karena lama tidak dipakai. Biasanya selesai dalam 1 menit, tunggu sebentar ya.',
+              ),
+              const SizedBox(height: Ukuran.jarakBesar),
+            ],
+            TombolKirim(
+              label: 'Masuk',
+              labelMengirim: 'Memeriksa…',
+              mengirim: mengirim,
+              tungguLama: tungguLama,
+              ikon: Icons.arrow_forward,
+              posisiIkon: IconAlignment.end,
+              onPressed: _masuk,
             ),
             const SizedBox(height: Ukuran.jarakBesar),
             Wrap(

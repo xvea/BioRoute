@@ -13,6 +13,7 @@ import '../../widget/kartu.dart';
 import '../../widget/route_badge.dart';
 import '../../widget/status_badge.dart';
 import '../../widget/tata_letak.dart';
+import '../../widget/tombol_kirim.dart';
 
 /// P3 Tinjau Batch: pengolah melihat rincian batch yang ditawarkan, lalu menerima (dengan cara dan jadwal
 /// serah terima), meminta revisi, atau menolak (dengan alasan).
@@ -26,7 +27,7 @@ class LayarTinjauBatch extends StatefulWidget {
   State<LayarTinjauBatch> createState() => _LayarTinjauBatchState();
 }
 
-class _LayarTinjauBatchState extends State<LayarTinjauBatch> {
+class _LayarTinjauBatchState extends State<LayarTinjauBatch> with KirimSekali {
   MetodeSerah? _metode;
   late DateTime _jadwal;
 
@@ -73,13 +74,16 @@ class _LayarTinjauBatchState extends State<LayarTinjauBatch> {
       tampilkanPesan(context, error, error: true);
       return;
     }
-    final hasil = await data.terimaBatch(batch.kode, metode: _metode ?? batch.metode, jadwal: _jadwal);
-    if (!mounted) return;
+    final jadwal = _jadwal;
+    final hasil = await kirimSekali(
+      () => data.terimaBatch(batch.kode, metode: _metode ?? batch.metode, jadwal: jadwal),
+    );
+    if (!mounted || hasil == null) return;
     if (!hasil.berhasil) {
       tampilkanPesan(context, hasil.pesanError!, error: true);
       return;
     }
-    tampilkanPesan(context, 'Batch ${batch.kode} diterima. Serah terima ${formatTanggalJam(_jadwal)}.');
+    tampilkanPesan(context, 'Batch ${batch.kode} diterima. Serah terima ${formatTanggalJam(jadwal)}.');
     Navigator.of(context).pop();
   }
 
@@ -349,14 +353,19 @@ class _LayarTinjauBatchState extends State<LayarTinjauBatch> {
           ? BilahAksiBawah(
               children: [
                 OutlinedButton(
-                  onPressed: () => _tindakLanjut(batch),
+                  onPressed: mengirim ? null : () => _tindakLanjut(batch),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Warna.bahayaTua,
                     side: const BorderSide(color: Warna.bahayaMuda, width: 1.5),
                   ),
                   child: const Text('Tolak / revisi'),
                 ),
-                FilledButton(onPressed: () => _terima(batch), child: const Text('Terima batch')),
+                TombolKirim(
+                  label: 'Terima batch',
+                  mengirim: mengirim,
+                  tungguLama: tungguLama,
+                  onPressed: () => _terima(batch),
+                ),
               ],
             )
           : null,
@@ -374,7 +383,7 @@ class _LembarTindakLanjut extends StatefulWidget {
   State<_LembarTindakLanjut> createState() => _LembarTindakLanjutState();
 }
 
-class _LembarTindakLanjutState extends State<_LembarTindakLanjut> {
+class _LembarTindakLanjutState extends State<_LembarTindakLanjut> with KirimSekali {
   final _alasan = TextEditingController();
   var _pilihan = TindakLanjut.mintaRevisi;
   String? _error;
@@ -387,15 +396,18 @@ class _LembarTindakLanjutState extends State<_LembarTindakLanjut> {
 
   Future<void> _kirim() async {
     final data = context.read<BioRouteState>();
-    final hasil = _pilihan == TindakLanjut.tolak
-        ? await data.tolakBatch(widget.kode, _alasan.text)
-        : await data.mintaRevisi(widget.kode, _alasan.text);
-    if (!mounted) return;
+    final pilihan = _pilihan;
+    final hasil = await kirimSekali(
+      () => pilihan == TindakLanjut.tolak
+          ? data.tolakBatch(widget.kode, _alasan.text)
+          : data.mintaRevisi(widget.kode, _alasan.text),
+    );
+    if (!mounted || hasil == null) return;
     if (!hasil.berhasil) {
       setState(() => _error = hasil.pesanError);
       return;
     }
-    Navigator.of(context).pop(_pilihan);
+    Navigator.of(context).pop(pilihan);
   }
 
   @override
@@ -470,10 +482,12 @@ class _LembarTindakLanjutState extends State<_LembarTindakLanjut> {
               },
             ),
             const SizedBox(height: Ukuran.jarakSedang),
-            FilledButton(
+            TombolKirim(
+              label: tolak ? 'Tolak batch' : 'Kirim permintaan revisi',
+              mengirim: mengirim,
+              tungguLama: tungguLama,
               onPressed: _kirim,
               style: tolak ? FilledButton.styleFrom(backgroundColor: Warna.bahayaTua) : null,
-              child: Text(tolak ? 'Tolak batch' : 'Kirim permintaan revisi'),
             ),
           ],
         ),

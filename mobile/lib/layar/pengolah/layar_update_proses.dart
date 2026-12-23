@@ -13,6 +13,7 @@ import '../../widget/kartu.dart';
 import '../../widget/route_badge.dart';
 import '../../widget/status_badge.dart';
 import '../../widget/tata_letak.dart';
+import '../../widget/tombol_kirim.dart';
 
 /// P6 Update Proses: memperbarui tahap pengolahan (Antre → Diproses → Selesai), berat hasil, dan catatan proses.
 class LayarUpdateProses extends StatefulWidget {
@@ -25,7 +26,7 @@ class LayarUpdateProses extends StatefulWidget {
   State<LayarUpdateProses> createState() => _LayarUpdateProsesState();
 }
 
-class _LayarUpdateProsesState extends State<LayarUpdateProses> {
+class _LayarUpdateProsesState extends State<LayarUpdateProses> with KirimSekali {
   final _hasil = TextEditingController();
   final _catatan = TextEditingController();
   TahapProses? _tujuan;
@@ -58,13 +59,15 @@ class _LayarUpdateProsesState extends State<LayarUpdateProses> {
       tampilkanPesan(context, errorBerat, error: true);
       return;
     }
-    final hasil = await data.updateProses(
-      batch.kode,
-      tujuan: _tujuan!.status,
-      beratHasilKg: ubahKeAngka(_hasil.text),
-      catatan: _catatan.text,
+    final hasil = await kirimSekali(
+      () => data.updateProses(
+        batch.kode,
+        tujuan: _tujuan!.status,
+        beratHasilKg: ubahKeAngka(_hasil.text),
+        catatan: _catatan.text,
+      ),
     );
-    if (!mounted) return;
+    if (!mounted || hasil == null) return;
     if (!hasil.berhasil) {
       tampilkanPesan(context, hasil.pesanError!, error: true);
       return;
@@ -208,10 +211,13 @@ class _LayarUpdateProsesState extends State<LayarUpdateProses> {
       bottomNavigationBar: bisaDiubah
           ? BilahAksiBawah(
               children: [
-                FilledButton.icon(
+                TombolKirim(
+                  label: 'Simpan update',
+                  labelMengirim: 'Menyimpan…',
+                  ikon: Icons.check_circle_outline,
+                  mengirim: mengirim,
+                  tungguLama: tungguLama,
                   onPressed: () => _simpan(batch),
-                  icon: const Icon(Icons.check_circle_outline),
-                  label: const Text('Simpan update'),
                 ),
               ],
             )

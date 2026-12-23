@@ -16,6 +16,7 @@ import '../../widget/ikon_kategori.dart';
 import '../../widget/kartu.dart';
 import '../../widget/route_badge.dart';
 import '../../widget/tata_letak.dart';
+import '../../widget/tombol_kirim.dart';
 import 'layar_batch_terkirim.dart';
 
 /// Judul ketiga langkah form catat.
@@ -36,7 +37,7 @@ class LayarCatatBatch extends StatefulWidget {
   State<LayarCatatBatch> createState() => _LayarCatatBatchState();
 }
 
-class _LayarCatatBatchState extends State<LayarCatatBatch> {
+class _LayarCatatBatchState extends State<LayarCatatBatch> with KirimSekali {
   late DraftBatch _draft;
   var _langkah = 0;
   final _nama = TextEditingController();
@@ -106,33 +107,35 @@ class _LayarCatatBatchState extends State<LayarCatatBatch> {
 
   Future<void> _kirim(BioRouteState data) async {
     final kode = widget.kodeRevisi;
-    final hasil = kode == null
-        ? await data.ajukanBatch(
-            kategoriId: _draft.kategoriId!,
-            jalurId: _draft.jalurId!,
-            namaMaterial: _draft.namaMaterial,
-            beratKg: _draft.beratKg!,
-            metode: _draft.metode,
-            jumlahFoto: _draft.jumlahFoto,
-            fotoUrls: _draft.fotoUrls.toList(),
-            kondisi: _draft.kondisi.toList(),
-            catatan: _draft.catatan,
-            waktuDihasilkan: _draft.waktuDihasilkan,
-          )
-        : await data.perbaikiBatch(
-            kode,
-            kategoriId: _draft.kategoriId!,
-            jalurId: _draft.jalurId!,
-            namaMaterial: _draft.namaMaterial,
-            beratKg: _draft.beratKg!,
-            metode: _draft.metode,
-            jumlahFoto: _draft.jumlahFoto,
-            fotoUrls: _draft.fotoUrls.toList(),
-            kondisi: _draft.kondisi.toList(),
-            catatan: _draft.catatan,
-            waktuDihasilkan: _draft.waktuDihasilkan,
-          );
-    if (!mounted) return;
+    final hasil = await kirimSekali(
+      () => kode == null
+          ? data.ajukanBatch(
+              kategoriId: _draft.kategoriId!,
+              jalurId: _draft.jalurId!,
+              namaMaterial: _draft.namaMaterial,
+              beratKg: _draft.beratKg!,
+              metode: _draft.metode,
+              jumlahFoto: _draft.jumlahFoto,
+              fotoUrls: _draft.fotoUrls.toList(),
+              kondisi: _draft.kondisi.toList(),
+              catatan: _draft.catatan,
+              waktuDihasilkan: _draft.waktuDihasilkan,
+            )
+          : data.perbaikiBatch(
+              kode,
+              kategoriId: _draft.kategoriId!,
+              jalurId: _draft.jalurId!,
+              namaMaterial: _draft.namaMaterial,
+              beratKg: _draft.beratKg!,
+              metode: _draft.metode,
+              jumlahFoto: _draft.jumlahFoto,
+              fotoUrls: _draft.fotoUrls.toList(),
+              kondisi: _draft.kondisi.toList(),
+              catatan: _draft.catatan,
+              waktuDihasilkan: _draft.waktuDihasilkan,
+            ),
+    );
+    if (!mounted || hasil == null) return;
     if (!hasil.berhasil) {
       tampilkanPesan(context, hasil.pesanError!, error: true);
       return;
@@ -200,12 +203,14 @@ class _LayarCatatBatchState extends State<LayarCatatBatch> {
       bottomNavigationBar: BilahAksiBawah(
         children: [
           OutlinedButton(
-            onPressed: _langkah == 0 ? null : () => _keLangkah(_langkah - 1),
+            onPressed: _langkah == 0 || mengirim ? null : () => _keLangkah(_langkah - 1),
             child: const Text('Kembali'),
           ),
-          FilledButton(
+          TombolKirim(
+            label: _langkah < 2 ? 'Lanjutkan' : (_modeRevisi ? 'Ajukan ulang' : 'Kirim batch'),
+            mengirim: mengirim,
+            tungguLama: tungguLama,
             onPressed: _lanjut,
-            child: Text(_langkah < 2 ? 'Lanjutkan' : (_modeRevisi ? 'Ajukan ulang' : 'Kirim batch')),
           ),
         ],
       ),
