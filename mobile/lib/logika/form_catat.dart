@@ -45,7 +45,8 @@ class DraftBatch {
       kategoriId: batch.kategoriId,
       namaMaterial: batch.namaMaterial,
       beratKg: batch.beratKg,
-      waktuDihasilkan: batch.waktuDihasilkan ?? batch.diajukanPada,
+      // Dari backend waktunya UTC. Diubah ke waktu HP, karena pemilih tanggal dan jam memakai waktu HP
+      waktuDihasilkan: (batch.waktuDihasilkan ?? batch.diajukanPada).toLocal(),
       kondisi: {...batch.kondisi},
       catatan: batch.catatan ?? '',
       jalurId: batch.jalurId,

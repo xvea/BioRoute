@@ -41,6 +41,11 @@ class HasilMasterDataApi {
   final ParameterVerifikasi parameter;
 }
 
+/// Mengubah waktu ke teks UTC (berakhiran `Z`) sebelum dikirim ke backend.
+///
+/// Tanpa penanda zona, server yang berjalan di UTC akan membaca jam 13.00 WIB sebagai 13.00 UTC (= 20.00 WIB).
+String waktuUntukApi(DateTime waktu) => waktu.toUtc().toIso8601String();
+
 /// HTTP client untuk seluruh endpoint BioRoute Backend (`/api/v1`).
 ///
 /// Secara default mengarah ke `http://10.0.2.2:4000/api/v1` (Android Emulator) atau
@@ -248,7 +253,7 @@ class BioRouteApiClient {
       if (fotoUrls.isNotEmpty) 'fotoUrls': fotoUrls,
       'kondisi': kondisi,
       if (catatan != null && catatan.trim().isNotEmpty) 'catatan': catatan.trim(),
-      if (waktuDihasilkan != null) 'waktuDihasilkan': waktuDihasilkan.toIso8601String(),
+      if (waktuDihasilkan != null) 'waktuDihasilkan': waktuUntukApi(waktuDihasilkan),
     });
     return Batch.fromJson(data['data'] as Map<String, dynamic>);
   }
@@ -276,7 +281,7 @@ class BioRouteApiClient {
       if (fotoUrls.isNotEmpty) 'fotoUrls': fotoUrls,
       'kondisi': kondisi,
       if (catatan != null && catatan.trim().isNotEmpty) 'catatan': catatan.trim(),
-      if (waktuDihasilkan != null) 'waktuDihasilkan': waktuDihasilkan.toIso8601String(),
+      if (waktuDihasilkan != null) 'waktuDihasilkan': waktuUntukApi(waktuDihasilkan),
     });
     return Batch.fromJson(data['data'] as Map<String, dynamic>);
   }
@@ -284,7 +289,7 @@ class BioRouteApiClient {
   Future<Batch> terimaBatch(String kode, {required MetodeSerah metode, required DateTime jadwal}) async {
     final data = await _request('POST', '/batch/${Uri.encodeComponent(kode)}/terima', body: {
       'metode': metode.label,
-      'jadwalSerah': jadwal.toIso8601String(),
+      'jadwalSerah': waktuUntukApi(jadwal),
     });
     return Batch.fromJson(data['data'] as Map<String, dynamic>);
   }
