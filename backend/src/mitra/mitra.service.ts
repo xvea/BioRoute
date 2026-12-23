@@ -6,13 +6,48 @@ import { PrismaService } from '../prisma/prisma.service.js';
 export class MitraService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(filter: { peran?: string; statusVerifikasi?: string; jalurId?: string }) {
+  async findAll(filter: {
+    peran?: string;
+    statusVerifikasi?: string;
+    jalurId?: string;
+    page?: number;
+    limit?: number;
+  }) {
+    const where = {
+      ...(filter.peran ? { peran: filter.peran } : {}),
+      ...(filter.statusVerifikasi ? { statusVerifikasi: filter.statusVerifikasi } : {}),
+      ...(filter.jalurId ? { jalurId: filter.jalurId } : {}),
+    };
+
+    const hasPagination = filter.page !== undefined || filter.limit !== undefined;
+    const page = Math.max(1, Number(filter.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(filter.limit) || 20));
+
+    if (hasPagination) {
+      const [daftar, total] = await Promise.all([
+        this.prisma.mitra.findMany({
+          where,
+          orderBy: { diajukanPada: 'desc' },
+          skip: (page - 1) * limit,
+          take: limit,
+        }),
+        this.prisma.mitra.count({ where }),
+      ]);
+
+      return {
+        ok: true,
+        data: daftar.map(toMitraResponse),
+        meta: {
+          total,
+          page,
+          limit,
+          totalPages: Math.ceil(total / limit),
+        },
+      };
+    }
+
     const daftar = await this.prisma.mitra.findMany({
-      where: {
-        ...(filter.peran ? { peran: filter.peran } : {}),
-        ...(filter.statusVerifikasi ? { statusVerifikasi: filter.statusVerifikasi } : {}),
-        ...(filter.jalurId ? { jalurId: filter.jalurId } : {}),
-      },
+      where,
       orderBy: { diajukanPada: 'desc' },
     });
 

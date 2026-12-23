@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { LayoutGrid, ShieldCheck, Package, BarChart2, Settings, LogOut, Info, Menu, X } from 'lucide-react';
 import { BioRouteProvider, useBioRoute } from '@/context/BioRouteContext';
+import AiChatbot from '@/components/ai/AiChatbot';
 import { mitraMenunggu } from '@/lib/hitung';
 
 /**
@@ -18,7 +19,7 @@ function AdminShell({ children }) {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   // AdminShell berada di dalam <BioRouteProvider>, jadi boleh membaca state bersama.
-  const { state } = useBioRoute();
+  const { state, sedangMemuat, errorMuat } = useBioRoute();
   const jumlahMitraMenunggu = mitraMenunggu(state.daftarMitra).length;
 
   const navigationItems = [
@@ -69,7 +70,7 @@ function AdminShell({ children }) {
     } catch (err) {
       console.error('Gagal keluar sesi:', err);
     } finally {
-      router.push('/login');
+      window.location.assign('/login');
     }
   };
 
@@ -224,10 +225,16 @@ function AdminShell({ children }) {
             </p>
           </nav>
 
-          {/* Pengingat jujur saat demo: data masih di memori browser, belum ada backend */}
+          {/* Status koneksi database backend */}
           <p className="hidden sm:inline-flex items-center gap-1.5 bg-latar-redup border border-garis px-3 py-1.5 rounded-xl text-xs text-teks-redup">
             <Info className="w-3.5 h-3.5 text-brand shrink-0" aria-hidden="true" />
-            <span>Data contoh · kembali ke awal saat halaman dimuat ulang</span>
+            <span>
+              {sedangMemuat
+                ? 'Memuat data dari database...'
+                : errorMuat
+                  ? 'Gagal terhubung ke backend'
+                  : 'Terhubung ke database'}
+            </span>
           </p>
         </header>
 
@@ -237,6 +244,9 @@ function AdminShell({ children }) {
           <Suspense>{children}</Suspense>
         </main>
       </div>
+
+      {/* Asisten AI mengambang di pojok kanan bawah */}
+      <AiChatbot />
     </div>
   );
 }

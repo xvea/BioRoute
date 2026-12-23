@@ -11,6 +11,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import type { JwtPayload } from '../auth/jwt.strategy.js';
@@ -27,12 +28,22 @@ import {
   UpdateProsesDto,
 } from './dto/batch.dto.js';
 
+@ApiTags('Batch')
+@ApiBearerAuth('bearer')
 @Controller()
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class BatchController {
   constructor(private readonly batchService: BatchService) {}
 
   @Get('batch')
+  @ApiOperation({ summary: 'Daftar batch dengan filter & opsional pagination (page, limit)' })
+  @ApiQuery({ name: 'sumberId', required: false })
+  @ApiQuery({ name: 'pengolahId', required: false })
+  @ApiQuery({ name: 'status', required: false })
+  @ApiQuery({ name: 'kategoriId', required: false })
+  @ApiQuery({ name: 'jalurId', required: false })
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
   findAll(
     @CurrentUser() user: JwtPayload,
     @Query('sumberId') sumberId?: string,
@@ -40,8 +51,18 @@ export class BatchController {
     @Query('status') status?: string,
     @Query('kategoriId') kategoriId?: string,
     @Query('jalurId') jalurId?: string,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
   ) {
-    return this.batchService.findAll(user, { sumberId, pengolahId, status, kategoriId, jalurId });
+    return this.batchService.findAll(user, {
+      sumberId,
+      pengolahId,
+      status,
+      kategoriId,
+      jalurId,
+      page,
+      limit,
+    });
   }
 
   @Get('batch/:kode')
