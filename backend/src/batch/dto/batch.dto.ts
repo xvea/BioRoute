@@ -1,4 +1,5 @@
 import {
+  ArrayMaxSize,
   ArrayMinSize,
   IsArray,
   IsDateString,
@@ -45,6 +46,12 @@ export class CreateBatchDto {
   @Min(0)
   @Max(3)
   jumlahFoto?: number;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(3)
+  @IsString({ each: true })
+  fotoUrls?: string[];
 
   @IsOptional()
   @IsArray()

@@ -75,6 +75,7 @@ export function toBatchResponse(batch: Batch & { riwayat?: RiwayatBatch[] }) {
     diajukanPada: batch.diajukanPada.toISOString(),
     waktuDihasilkan: batch.waktuDihasilkan ? batch.waktuDihasilkan.toISOString() : null,
     jumlahFoto: batch.jumlahFoto,
+    fotoUrls: batch.fotoUrls ?? [],
     kondisi: batch.kondisi,
     catatan: batch.catatan,
     jadwalSerah: batch.jadwalSerah ? batch.jadwalSerah.toISOString() : null,
