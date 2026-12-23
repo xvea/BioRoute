@@ -102,13 +102,22 @@ pnpm dev
 
 Buka http://localhost:3000, lalu login dengan `admin` / `admin123`.
 
-**Aplikasi mobile** (butuh Flutter 3.x)
+Web ini mencari backend di `http://localhost:4000/api/v1`. Kalau tidak mau menjalankan backend sendiri, arahkan ke server online sebelum `pnpm dev`:
+
+```bash
+export BACKEND_API_URL=https://bioroute-api.onrender.com/api/v1     # macOS / Linux / Git Bash
+$env:BACKEND_API_URL="https://bioroute-api.onrender.com/api/v1"     # Windows PowerShell
+```
+
+**Aplikasi mobile** (butuh Flutter 3.47+ dan emulator atau HP Android)
 
 ```bash
 cd mobile
 flutter pub get
-flutter run -d chrome
+flutter run --dart-define=API_BASE_URL=https://bioroute-api.onrender.com/api/v1
 ```
+
+Server online tidur kalau lama tidak dipakai, jadi login pertama bisa butuh sampai 1 menit.
 
 Akun demo mobile:
 
