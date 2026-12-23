@@ -76,11 +76,11 @@ void main() {
     expect(digambar, 1);
   });
 
-  testWidgets('BioRouteApp tanpa state membuat state sendiri berisi data dummy', (tester) async {
+  testWidgets('BioRouteApp tanpa state membuat state sendiri terhubung ke API (tanpa data dummy)', (tester) async {
     await tester.pumpWidget(const BioRouteApp());
     final konteks = tester.element(find.byType(MaterialApp));
     final state = Provider.of<BioRouteState>(konteks, listen: false);
-    expect(state.semuaBatch, isNotEmpty);
+    expect(state.semuaBatch, isEmpty);
     expect(state.pengguna, isNull);
   });
 

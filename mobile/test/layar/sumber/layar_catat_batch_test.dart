@@ -14,18 +14,21 @@ Future<BioRouteState> bukaCatat(WidgetTester tester, {String? kodeRevisi}) async
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   final state = BioRouteState()..masuk('rina@dapursehat.id', kataSandiDemo);
+  Future<String?> fotoUji() async => 'data:image/jpeg;base64,';
   await tester.pumpWidget(
     ChangeNotifierProvider<BioRouteState>.value(
       value: state,
       child: MaterialApp(
         theme: buatTema(),
         home: kodeRevisi == null
-            ? const LayarCatatBatch()
+            ? LayarCatatBatch(ambilFoto: fotoUji)
             : Builder(
                 builder: (context) => TextButton(
-                  onPressed: () =>
-                      Navigator.of(context)
-                          .push(MaterialPageRoute<void>(builder: (_) => LayarCatatBatch(kodeRevisi: kodeRevisi))),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => LayarCatatBatch(kodeRevisi: kodeRevisi, ambilFoto: fotoUji),
+                    ),
+                  ),
                   child: const Text('Buka perbaikan'),
                 ),
               ),

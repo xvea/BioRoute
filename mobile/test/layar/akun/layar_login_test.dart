@@ -57,17 +57,9 @@ void main() {
     expect(tersembunyi(), isFalse);
   });
 
-  testWidgets('lembar akun demo mengisi email dan kata sandi', (tester) async {
-    final state = await bukaLogin(tester);
-    await tester.tap(find.text('Lihat akun demo'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Rumah Maggot Banyumas'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('budi@rumahmaggot.id'), findsOneWidget);
-    await tester.tap(find.text('Masuk'));
-    await tester.pump();
-    expect(state.pengguna?.id, 'MTR-102');
+  testWidgets('tombol akun demo tidak ditampilkan di halaman login', (tester) async {
+    await bukaLogin(tester);
+    expect(find.text('Lihat akun demo'), findsNothing);
   });
 
   testWidgets('tautan daftar membuka layar Daftar Mitra', (tester) async {
