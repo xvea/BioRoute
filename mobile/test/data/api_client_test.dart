@@ -85,4 +85,42 @@ void main() {
     await server.api.terimaBatch('BR-2612-001', metode: MetodeSerah.diambilPengolah, jadwal: waktuHp);
     cekWaktu(server.isiTerakhir['jadwalSerah']);
   });
+
+  // Nama isian harus sama persis dengan DTO di backend/src/batch/dto/batch.dto.ts.
+  // Nama yang tidak dikenal dibuang oleh backend, jadi salah nama berarti datanya tidak pernah sampai.
+  group('nama isian sesuai DTO backend', () {
+    test('updateProses mengirim status, beratHasilKg, dan catatanProses', () async {
+      final server = ServerPalsu();
+      await server.api.updateProses(
+        'BR-2612-001',
+        tujuan: StatusBatch.selesai,
+        beratHasilKg: 2,
+        catatan: ' Larva aktif makan. ',
+      );
+      expect(server.isiTerakhir, {'status': 'Selesai', 'beratHasilKg': 2, 'catatanProses': 'Larva aktif makan.'});
+    });
+
+    test('updateProses tanpa berat hasil dan catatan hanya mengirim status', () async {
+      final server = ServerPalsu();
+      await server.api.updateProses('BR-2612-001', tujuan: StatusBatch.diproses, catatan: '  ');
+      expect(server.isiTerakhir, {'status': 'Diproses'});
+    });
+
+    test('konfirmasiPenerimaan mengirim beratDiterimaKg dan kondisiTiba', () async {
+      final server = ServerPalsu();
+      await server.api.konfirmasiPenerimaan('BR-2612-001', beratDiterimaKg: 7.6, kondisiTiba: ['Sesuai kriteria']);
+      expect(server.isiTerakhir, {
+        'beratDiterimaKg': 7.6,
+        'kondisiTiba': ['Sesuai kriteria'],
+      });
+    });
+
+    test('tolakBatch dan mintaRevisi mengirim alasan', () async {
+      final server = ServerPalsu();
+      await server.api.tolakBatch('BR-2612-001', ' Material sudah busuk. ');
+      expect(server.isiTerakhir, {'alasan': 'Material sudah busuk.'});
+      await server.api.mintaRevisi('BR-2612-001', 'Foto kurang jelas.');
+      expect(server.isiTerakhir, {'alasan': 'Foto kurang jelas.'});
+    });
+  });
 }
