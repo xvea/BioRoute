@@ -15,6 +15,7 @@ import '../../widget/kartu.dart';
 import '../../widget/kepala_aplikasi.dart';
 import '../../widget/status_badge.dart';
 import '../../widget/tata_letak.dart';
+import '../../widget/tombol_kirim.dart';
 
 /// P5 Konfirmasi Penerimaan: mencatat hasil timbang dan kondisi material saat tiba di pengolah.
 class LayarKonfirmasiPenerimaan extends StatefulWidget {
@@ -27,7 +28,7 @@ class LayarKonfirmasiPenerimaan extends StatefulWidget {
   State<LayarKonfirmasiPenerimaan> createState() => _LayarKonfirmasiPenerimaanState();
 }
 
-class _LayarKonfirmasiPenerimaanState extends State<LayarKonfirmasiPenerimaan> {
+class _LayarKonfirmasiPenerimaanState extends State<LayarKonfirmasiPenerimaan> with KirimSekali {
   final _berat = TextEditingController();
   var _kondisi = <String>{};
 
@@ -44,12 +45,14 @@ class _LayarKonfirmasiPenerimaanState extends State<LayarKonfirmasiPenerimaan> {
       tampilkanPesan(context, error, error: true);
       return;
     }
-    final hasil = await data.konfirmasiPenerimaan(
-      batch.kode,
-      beratDiterimaKg: ubahKeAngka(_berat.text)!,
-      kondisiTiba: urutKondisiTiba(_kondisi),
+    final hasil = await kirimSekali(
+      () => data.konfirmasiPenerimaan(
+        batch.kode,
+        beratDiterimaKg: ubahKeAngka(_berat.text)!,
+        kondisiTiba: urutKondisiTiba(_kondisi),
+      ),
     );
-    if (!mounted) return;
+    if (!mounted || hasil == null) return;
     if (!hasil.berhasil) {
       tampilkanPesan(context, hasil.pesanError!, error: true);
       return;
@@ -271,10 +274,13 @@ class _LayarKonfirmasiPenerimaanState extends State<LayarKonfirmasiPenerimaan> {
       bottomNavigationBar: bisaDikonfirmasi
           ? BilahAksiBawah(
               children: [
-                FilledButton.icon(
+                TombolKirim(
+                  label: 'Simpan penerimaan',
+                  labelMengirim: 'Menyimpan…',
+                  ikon: Icons.check_circle_outline,
+                  mengirim: mengirim,
+                  tungguLama: tungguLama,
                   onPressed: () => _simpan(batch),
-                  icon: const Icon(Icons.check_circle_outline),
-                  label: const Text('Simpan penerimaan'),
                 ),
               ],
             )

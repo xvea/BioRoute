@@ -30,6 +30,7 @@ import { saringBatch, ambilHalaman, halamanUntuk } from '@/lib/tabel';
 import { csvBatch, namaFileUnduhan } from '@/lib/csv';
 import { unduhCsv } from '@/lib/unduh';
 import ModalAlasan from '@/components/ui/ModalAlasan';
+import FotoBatch from '@/components/ui/FotoBatch';
 import Kartu from '@/components/ui/Kartu';
 import KepalaHalaman from '@/components/ui/KepalaHalaman';
 // Jumlah baris tabel per halaman.
@@ -369,19 +370,19 @@ function IsiHalamanBatch({ kodeAwal }) {
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-garis text-teks-redup font-semibold">
-                      <th scope="col" className="pb-3 pl-3 font-medium">
+                      <th scope="col" className="pb-3 pl-3 pr-2 font-medium">
                         Kode Batch
                       </th>
-                      <th scope="col" className="pb-3 font-medium">
+                      <th scope="col" className="pb-3 pr-2 font-medium">
                         Sumber Material
                       </th>
-                      <th scope="col" className="pb-3 font-medium hidden xl:table-cell">
+                      <th scope="col" className="pb-3 pr-2 font-medium hidden min-[1360px]:table-cell">
                         Kategori
                       </th>
                       <th scope="col" className="pb-3 pr-3 font-medium">
                         Berat
                       </th>
-                      <th scope="col" className="pb-3 font-medium">
+                      <th scope="col" className="pb-3 pr-3 font-medium">
                         Jalur
                       </th>
                       <th scope="col" className="pb-3 pr-3 font-medium">
@@ -410,7 +411,7 @@ function IsiHalamanBatch({ kodeAwal }) {
                           }`}
                         >
                           {/* Kode Batch */}
-                          <td className="py-3.5 pl-3">
+                          <td className="py-3.5 pl-3 pr-2 whitespace-nowrap">
                             <div className="flex items-center gap-1.5 font-bold text-teks">
                               <span className="text-brand text-[10px] leading-none">●</span>
                               <span>{batch.kode}</span>
@@ -418,13 +419,13 @@ function IsiHalamanBatch({ kodeAwal }) {
                           </td>
 
                           {/* Sumber Material */}
-                          <td className="py-3.5">
+                          <td className="py-3.5 pr-2">
                             <p className="font-semibold text-teks leading-tight">{sumber?.nama}</p>
                             <p className="text-[11px] text-teks-redup mt-0.5">{sumber?.kecamatan}</p>
                           </td>
 
                           {/* Kategori */}
-                          <td className="py-3.5 text-teks-redup hidden xl:table-cell">
+                          <td className="py-3.5 pr-2 text-teks-redup hidden min-[1360px]:table-cell">
                             {cariById(kategoriMaterial, batch.kategoriId)?.nama}
                           </td>
 
@@ -432,7 +433,7 @@ function IsiHalamanBatch({ kodeAwal }) {
                           <td className="py-3.5 pr-3 font-bold text-teks">{formatKg(batch.beratKg)}</td>
 
                           {/* Jalur */}
-                          <td className="py-3.5">
+                          <td className="py-3.5 pr-3">
                             <RouteBadge jalur={cariById(jalurPemanfaatan, batch.jalurId)?.nama} />
                           </td>
 
@@ -571,6 +572,9 @@ function IsiHalamanBatch({ kodeAwal }) {
                   </div>
                 </div>
               </section>
+
+              {/* Foto dari mitra sumber, bahan pertimbangan sebelum menyetujui */}
+              <FotoBatch key={batchTerpilih.kode} batch={batchTerpilih} />
 
               {/* Riwayat Batch (Timeline Stepper) */}
               <section aria-labelledby="timeline-heading" className="space-y-3">

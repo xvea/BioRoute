@@ -58,6 +58,13 @@ void main() {
     expect(cekLangkah3(draftLengkap()), isNull);
   });
 
+  test('DraftBatch.dariBatch mengubah waktu UTC dari backend ke waktu HP, saatnya tetap sama', () {
+    final waktuUtc = DateTime.utc(2026, 12, 23, 6);
+    final draft = DraftBatch.dariBatch(batchDummy.first.copyWith(waktuDihasilkan: waktuUtc));
+    expect(draft.waktuDihasilkan.isUtc, isFalse);
+    expect(draft.waktuDihasilkan.isAtSameMomentAs(waktuUtc), isTrue);
+  });
+
   test('DraftBatch.dariBatch menyalin isian batch untuk mode perbaiki', () {
     final batch = batchDummy.firstWhere((b) => b.kode == 'BR-2611-009');
     final draft = DraftBatch.dariBatch(batch);

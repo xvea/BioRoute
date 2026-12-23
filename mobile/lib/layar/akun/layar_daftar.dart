@@ -10,6 +10,7 @@ import '../../tema/warna.dart';
 import '../../widget/kartu.dart';
 import '../../widget/route_badge.dart';
 import '../../widget/tata_letak.dart';
+import '../../widget/tombol_kirim.dart';
 
 /// Kecamatan di Kabupaten Banyumas yang paling dekat dengan Purwokerto (pilihan cepat di form).
 const daftarKecamatan = [
@@ -34,7 +35,7 @@ class LayarDaftar extends StatefulWidget {
   State<LayarDaftar> createState() => _LayarDaftarState();
 }
 
-class _LayarDaftarState extends State<LayarDaftar> {
+class _LayarDaftarState extends State<LayarDaftar> with KirimSekali {
   final _form = GlobalKey<FormState>();
   final _nama = TextEditingController();
   final _penanggungJawab = TextEditingController();
@@ -71,20 +72,23 @@ class _LayarDaftarState extends State<LayarDaftar> {
     if (!isianBenar || _errorPilihan != null) return;
 
     final kapasitas = ubahKeAngka(_kapasitas.text);
-    final hasil = await context.read<BioRouteState>().daftar(
-      peran: _peran,
-      nama: _nama.text,
-      penanggungJawab: _penanggungJawab.text,
-      telepon: _telepon.text,
-      email: _email.text,
-      alamat: _alamat.text,
-      kecamatan: _kecamatan ?? '',
-      kategoriIds: _kategoriDipilih.toList(),
-      estimasiKgPerHari: _peran == PeranMitra.sumber ? kapasitas : null,
-      jalurId: _jalurId,
-      kapasitasKgPerHari: _peran == PeranMitra.pengolah ? kapasitas : null,
+    final data = context.read<BioRouteState>();
+    final hasil = await kirimSekali(
+      () => data.daftar(
+        peran: _peran,
+        nama: _nama.text,
+        penanggungJawab: _penanggungJawab.text,
+        telepon: _telepon.text,
+        email: _email.text,
+        alamat: _alamat.text,
+        kecamatan: _kecamatan ?? '',
+        kategoriIds: _kategoriDipilih.toList(),
+        estimasiKgPerHari: _peran == PeranMitra.sumber ? kapasitas : null,
+        jalurId: _jalurId,
+        kapasitasKgPerHari: _peran == PeranMitra.pengolah ? kapasitas : null,
+      ),
     );
-    if (!mounted) return;
+    if (!mounted || hasil == null) return;
     if (!hasil.berhasil) {
       tampilkanPesan(context, hasil.pesanError!, error: true);
       return;
@@ -300,7 +304,9 @@ class _LayarDaftarState extends State<LayarDaftar> {
         ),
       ),
       bottomNavigationBar: BilahAksiBawah(
-        children: [FilledButton(onPressed: _kirim, child: const Text('Kirim pendaftaran'))],
+        children: [
+          TombolKirim(label: 'Kirim pendaftaran', mengirim: mengirim, tungguLama: tungguLama, onPressed: _kirim),
+        ],
       ),
     );
   }

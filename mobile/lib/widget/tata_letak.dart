@@ -179,7 +179,7 @@ class BilahAksiBawah extends StatelessWidget {
   }
 }
 
-/// Kotak abu pengganti foto (aplikasi demo belum menyimpan foto asli).
+/// Kotak abu pengganti foto, dipakai kalau foto aslinya tidak ada atau rusak.
 class FotoPlaceholder extends StatelessWidget {
   const FotoPlaceholder({super.key, this.lebar, this.tinggi = 96, this.label});
 

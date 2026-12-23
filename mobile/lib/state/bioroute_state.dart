@@ -26,6 +26,10 @@ class HasilAksi {
 /// Panjang maksimal catatan proses (P6).
 const maksPanjangCatatanProses = 200;
 
+/// Jeda paling singkat antara dua pengambilan data otomatis, supaya server dan kuota internet tidak terbebani
+/// saat pengguna sering berpindah tab. Tarik layar untuk memperbarui tidak kena jeda ini.
+const jedaMuatOtomatis = Duration(seconds: 15);
+
 /// Seluruh data aplikasi dan aksi yang mengubahnya, mirip BioRouteReducer di web.
 ///
 /// Saat [api] diberikan (aplikasi sungguhan di `main.dart`), seluruh data diambil dari dan disimpan
@@ -61,6 +65,16 @@ class BioRouteState extends ChangeNotifier {
   Mitra? _pengguna;
   bool _sedangMemuat = false;
   String? _errorMuat;
+  DateTime? _terakhirMuat;
+
+  // Pengambilan data yang sedang berjalan, supaya dua permintaan bersamaan cukup dilayani sekali
+  Future<void>? _muatBerjalan;
+
+  // Bertambah saat pengguna keluar: jawaban server untuk akun sebelumnya diabaikan
+  int _sesi = 0;
+
+  // Bertambah saat batch diubah dari HP ini: jawaban server yang diminta sebelum itu sudah ketinggalan
+  int _versiBatch = 0;
 
   // ---------- Data untuk dibaca layar ----------
 
@@ -71,7 +85,11 @@ class BioRouteState extends ChangeNotifier {
 
   bool get sedangMemuat => _sedangMemuat;
 
+  /// Pesan kalau pengambilan data terakhir gagal (null = berhasil). Data lama tetap ditampilkan.
   String? get errorMuat => _errorMuat;
+
+  /// true kalau data dari server sudah pernah berhasil diambil sejak pengguna masuk.
+  bool get pernahMuat => _terakhirMuat != null;
 
   List<KategoriMaterial> get kategori => List.unmodifiable(_kategori);
 
@@ -122,45 +140,73 @@ class BioRouteState extends ChangeNotifier {
       _kategori = master.kategori;
       _jalur = master.jalur;
       _parameter = master.parameter;
-      _errorMuat = null;
+      if (!sudahMasuk) _errorMuat = null;
       notifyListeners();
     } on ApiException catch (e) {
+      if (sudahMasuk) return; // setelah masuk, muatUlangData yang mengurus data dan pesannya
       _errorMuat = e.message;
       notifyListeners();
     }
   }
 
   /// Mengambil ulang master data, daftar mitra, dan daftar batch dari backend.
-  Future<void> muatUlangData() async {
+  /// Kalau gagal, data lama tetap dipakai dan alasannya ada di [errorMuat].
+  Future<void> muatUlangData() {
     final api = _api;
-    if (api == null) return;
+    if (api == null) return Future.value();
+    final berjalan = _muatBerjalan;
+    if (berjalan != null) return berjalan;
+
+    late final Future<void> baru;
+    baru = _ambilSemuaData(api).whenComplete(() {
+      if (identical(_muatBerjalan, baru)) _muatBerjalan = null;
+    });
+    return _muatBerjalan = baru;
+  }
+
+  /// Seperti [muatUlangData], tapi dilewati kalau data baru saja diambil (lihat [jedaMuatOtomatis]).
+  /// Dipanggil saat pengguna berpindah tab atau kembali membuka aplikasi.
+  Future<void> muatOtomatis() async {
+    if (!sudahMasuk) return;
+    final terakhir = _terakhirMuat;
+    if (terakhir != null && _jam().difference(terakhir) < jedaMuatOtomatis) return;
+    await muatUlangData();
+  }
+
+  Future<void> _ambilSemuaData(BioRouteApiClient api) async {
+    final sesi = _sesi;
     _sedangMemuat = true;
-    _errorMuat = null;
     notifyListeners();
     try {
-      final hasil = await Future.wait<Object>([
-        api.ambilMasterData(),
-        api.ambilDaftarMitra(),
-        api.ambilDaftarBatch(),
-      ]);
-      final master = hasil[0] as HasilMasterDataApi;
-      final daftarMitra = hasil[1] as List<Mitra>;
-      final daftarBatch = hasil[2] as List<Batch>;
+      List<Object> hasil;
+      int versi;
+      // Diulang kalau pengguna mengubah batch selagi menunggu, supaya perubahannya tidak tertimpa data lama
+      do {
+        versi = _versiBatch;
+        hasil = await Future.wait<Object>([api.ambilMasterData(), api.ambilDaftarMitra(), api.ambilDaftarBatch()]);
+        if (sesi != _sesi) return;
+      } while (versi != _versiBatch);
 
+      final master = hasil[0] as HasilMasterDataApi;
       _kategori = master.kategori;
       _jalur = master.jalur;
       _parameter = master.parameter;
       _mitra
         ..clear()
-        ..addAll(daftarMitra);
+        ..addAll(hasil[1] as List<Mitra>);
       _batch
         ..clear()
-        ..addAll(daftarBatch);
+        ..addAll(hasil[2] as List<Batch>);
+      _errorMuat = null;
+      _terakhirMuat = _jam();
     } on ApiException catch (e) {
-      _errorMuat = e.message;
+      if (sesi != _sesi) return;
+      _errorMuat = e.statusCode == 401 ? 'Sesi sudah berakhir. Keluar lalu masuk lagi.' : e.message;
     } finally {
-      _sedangMemuat = false;
-      notifyListeners();
+      if (sesi == _sesi) {
+        _sedangMemuat = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -205,6 +251,11 @@ class BioRouteState extends ChangeNotifier {
       api.logout();
       _mitra.clear();
       _batch.clear();
+      _sesi++;
+      _muatBerjalan = null;
+      _sedangMemuat = false;
+      _errorMuat = null;
+      _terakhirMuat = null;
     }
     _pengguna = null;
     notifyListeners();
@@ -322,7 +373,10 @@ class BioRouteState extends ChangeNotifier {
           catatan: catatan,
           waktuDihasilkan: waktuDihasilkan,
         );
+        // Batch baru bisa saja sudah ikut terambil lebih dulu oleh muatUlangData
+        _batch.removeWhere((b) => b.kode == created.kode);
         _batch.insert(0, created);
+        _versiBatch++;
         notifyListeners();
         return HasilAksi.berhasil(created);
       } on ApiException catch (e) {
@@ -647,6 +701,7 @@ class BioRouteState extends ChangeNotifier {
     final indeks = _batch.indexWhere((b) => b.kode == baru.kode);
     if (indeks < 0) return const HasilAksi.gagal('Batch tidak ditemukan.');
     _batch[indeks] = baru;
+    _versiBatch++;
     notifyListeners();
     return HasilAksi.berhasil(baru);
   }

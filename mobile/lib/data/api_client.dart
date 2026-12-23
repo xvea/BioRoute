@@ -41,13 +41,23 @@ class HasilMasterDataApi {
   final ParameterVerifikasi parameter;
 }
 
+/// Mengubah waktu ke teks UTC (berakhiran `Z`) sebelum dikirim ke backend.
+///
+/// Tanpa penanda zona, server yang berjalan di UTC akan membaca jam 13.00 WIB sebagai 13.00 UTC (= 20.00 WIB).
+String waktuUntukApi(DateTime waktu) => waktu.toUtc().toIso8601String();
+
 /// HTTP client untuk seluruh endpoint BioRoute Backend (`/api/v1`).
 ///
 /// Secara default mengarah ke `http://10.0.2.2:4000/api/v1` (Android Emulator) atau
 /// `http://localhost:4000/api/v1` (Web/Desktop), dan bisa dioverride lewat
 /// `--dart-define=API_BASE_URL=https://...`.
 class BioRouteApiClient {
-  BioRouteApiClient({String? baseUrl, http.Client? client})
+  BioRouteApiClient({
+    String? baseUrl,
+    http.Client? client,
+    this.batasWaktu = const Duration(seconds: 60),
+    this.jedaUlang = const Duration(seconds: 5),
+  })
       : baseUrl = (baseUrl ?? _defaultBaseUrl()).replaceAll(RegExp(r'/+$'), ''),
         _client = client ?? http.Client();
 
@@ -61,6 +71,16 @@ class BioRouteApiClient {
   }
 
   final String baseUrl;
+
+  /// Lama menunggu satu jawaban. Server Render tidur kalau lama tidak dipakai dan butuh sekitar 35 detik untuk bangun.
+  final Duration batasWaktu;
+
+  /// Jeda sebelum mencoba lagi saat server menjawab 502/503/504 (masih bangun).
+  final Duration jedaUlang;
+
+  static const _maksPercobaan = 6;
+  static const _kodeBelumBangun = {502, 503, 504};
+
   final http.Client _client;
   String? _token;
 
@@ -81,37 +101,43 @@ class BioRouteApiClient {
     return headers;
   }
 
+  Future<http.Response> _kirim(String method, Uri uri, String? isi) => switch (method) {
+    'GET' => _client.get(uri, headers: _headers()),
+    'POST' => _client.post(uri, headers: _headers(), body: isi),
+    'PUT' => _client.put(uri, headers: _headers(), body: isi),
+    'PATCH' => _client.patch(uri, headers: _headers(), body: isi),
+    _ => throw ArgumentError('HTTP method tidak didukung: $method'),
+  };
+
+  /// [bolehDiulang] hanya untuk permintaan yang aman dikirim dua kali (membaca data dan login).
+  /// Kiriman yang mengubah data tidak diulang otomatis, supaya tidak tersimpan dobel.
   Future<Map<String, dynamic>> _request(
     String method,
     String path, {
     Map<String, dynamic>? body,
+    bool? bolehDiulang,
   }) async {
     final uri = Uri.parse('$baseUrl$path');
-    late final http.Response response;
-    try {
-      switch (method) {
-        case 'GET':
-          response = await _client.get(uri, headers: _headers()).timeout(const Duration(seconds: 15));
-        case 'POST':
-          response = await _client
-              .post(uri, headers: _headers(), body: body != null ? jsonEncode(body) : null)
-              .timeout(const Duration(seconds: 15));
-        case 'PUT':
-          response = await _client
-              .put(uri, headers: _headers(), body: body != null ? jsonEncode(body) : null)
-              .timeout(const Duration(seconds: 15));
-        case 'PATCH':
-          response = await _client
-              .patch(uri, headers: _headers(), body: body != null ? jsonEncode(body) : null)
-              .timeout(const Duration(seconds: 15));
-        default:
-          throw ApiException('HTTP method tidak didukung: $method');
+    final isi = body != null ? jsonEncode(body) : null;
+    final amanDiulang = bolehDiulang ?? method == 'GET';
+    late http.Response response;
+    for (var percobaan = 1; percobaan <= _maksPercobaan; percobaan++) {
+      try {
+        response = await _kirim(method, uri, isi).timeout(batasWaktu);
+      } on TimeoutException {
+        throw ApiException(
+          amanDiulang
+              ? 'Server belum menjawab. Coba lagi sebentar lagi.'
+              : 'Server belum menjawab, jadi datamu mungkin sudah tersimpan. Cek dulu sebelum mengirim lagi.',
+        );
+      } on Exception {
+        throw const ApiException('Tidak bisa terhubung ke server. Cek koneksi internetmu, lalu coba lagi.');
       }
-    } on TimeoutException {
-      throw const ApiException('Koneksi ke server melebihi batas waktu. Coba lagi.');
-    } catch (e) {
-      if (e is ApiException) rethrow;
-      throw const ApiException('Tidak dapat terhubung ke server backend. Pastikan server aktif.');
+      if (!amanDiulang || !_kodeBelumBangun.contains(response.statusCode)) break;
+      if (percobaan < _maksPercobaan) await Future<void>.delayed(jedaUlang);
+    }
+    if (_kodeBelumBangun.contains(response.statusCode)) {
+      throw ApiException('Server sedang bangun. Coba lagi sekitar 1 menit lagi.', statusCode: response.statusCode);
     }
 
     Map<String, dynamic> data = const {};
@@ -140,7 +166,7 @@ class BioRouteApiClient {
   // ---------- Auth ----------
 
   Future<HasilLoginApi> login(String email, String kataSandi) async {
-    final data = await _request('POST', '/auth/login', body: {
+    final data = await _request('POST', '/auth/login', bolehDiulang: true, body: {
       'email': email.trim(),
       'password': kataSandi,
     });
@@ -185,12 +211,13 @@ class BioRouteApiClient {
   }
 
   Future<void> logout() async {
+    final permintaan = _request('POST', '/auth/logout');
+    // Token langsung dibuang, tidak menunggu jawaban server. Kalau menunggu, token akun berikutnya bisa ikut terhapus.
+    _token = null;
     try {
-      await _request('POST', '/auth/logout');
+      await permintaan;
     } catch (_) {
-      // Tetap bersihkan token lokal meskipun server tidak terjangkau
-    } finally {
-      _token = null;
+      // Tidak apa-apa kalau server tidak terjangkau, token di HP sudah dibuang
     }
   }
 
@@ -248,7 +275,7 @@ class BioRouteApiClient {
       if (fotoUrls.isNotEmpty) 'fotoUrls': fotoUrls,
       'kondisi': kondisi,
       if (catatan != null && catatan.trim().isNotEmpty) 'catatan': catatan.trim(),
-      if (waktuDihasilkan != null) 'waktuDihasilkan': waktuDihasilkan.toIso8601String(),
+      if (waktuDihasilkan != null) 'waktuDihasilkan': waktuUntukApi(waktuDihasilkan),
     });
     return Batch.fromJson(data['data'] as Map<String, dynamic>);
   }
@@ -276,7 +303,7 @@ class BioRouteApiClient {
       if (fotoUrls.isNotEmpty) 'fotoUrls': fotoUrls,
       'kondisi': kondisi,
       if (catatan != null && catatan.trim().isNotEmpty) 'catatan': catatan.trim(),
-      if (waktuDihasilkan != null) 'waktuDihasilkan': waktuDihasilkan.toIso8601String(),
+      if (waktuDihasilkan != null) 'waktuDihasilkan': waktuUntukApi(waktuDihasilkan),
     });
     return Batch.fromJson(data['data'] as Map<String, dynamic>);
   }
@@ -284,7 +311,7 @@ class BioRouteApiClient {
   Future<Batch> terimaBatch(String kode, {required MetodeSerah metode, required DateTime jadwal}) async {
     final data = await _request('POST', '/batch/${Uri.encodeComponent(kode)}/terima', body: {
       'metode': metode.label,
-      'jadwalSerah': jadwal.toIso8601String(),
+      'jadwalSerah': waktuUntukApi(jadwal),
     });
     return Batch.fromJson(data['data'] as Map<String, dynamic>);
   }
@@ -322,9 +349,9 @@ class BioRouteApiClient {
     String? catatan,
   }) async {
     final data = await _request('PATCH', '/batch/${Uri.encodeComponent(kode)}/proses', body: {
-      'tujuan': tujuan.label,
+      'status': tujuan.label,
       if (beratHasilKg != null) 'beratHasilKg': beratHasilKg,
-      if (catatan != null && catatan.trim().isNotEmpty) 'catatan': catatan.trim(),
+      if (catatan != null && catatan.trim().isNotEmpty) 'catatanProses': catatan.trim(),
     });
     return Batch.fromJson(data['data'] as Map<String, dynamic>);
   }

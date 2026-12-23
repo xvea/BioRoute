@@ -4,6 +4,7 @@ import 'package:bioroute/layar/sumber/layar_catat_batch.dart';
 import 'package:bioroute/layar/sumber/layar_detail_batch.dart';
 import 'package:bioroute/state/bioroute_state.dart';
 import 'package:bioroute/tema/tema.dart';
+import 'package:bioroute/widget/deret_foto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -33,6 +34,7 @@ void main() {
     expect(find.text('15 Nov 2026, 09.00 WIB'), findsOneWidget);
     expect(find.text('Ditimbang saat serah terima'), findsOneWidget);
     expect(find.text('Tahap 3 dari 6: Dijadwalkan.'), findsOneWidget);
+    expect(find.byType(DeretFoto), findsOneWidget);
     expect(find.text('Perbaiki batch'), findsNothing);
   });
 

@@ -125,7 +125,10 @@ ThemeData buatTema() {
         shape: WidgetStatePropertyAll(_sudutKontrol),
         textStyle: WidgetStatePropertyAll(_teks.labelLarge!.copyWith(fontSize: 16)),
         side: const WidgetStatePropertyAll(BorderSide(color: Warna.garis)),
-        foregroundColor: const WidgetStatePropertyAll(Warna.teks),
+        foregroundColor: WidgetStateProperty.resolveWith((keadaan) {
+          if (keadaan.contains(WidgetState.disabled)) return Warna.teksRedup;
+          return Warna.teks;
+        }),
         backgroundColor: WidgetStateProperty.resolveWith((keadaan) {
           if (keadaan.contains(WidgetState.pressed)) return Warna.latarRedup;
           return Warna.latar;
