@@ -4,6 +4,7 @@ import 'package:bioroute/logika/keputusan_pengolah.dart';
 import 'package:bioroute/model/status.dart';
 import 'package:bioroute/state/bioroute_state.dart';
 import 'package:bioroute/tema/tema.dart';
+import 'package:bioroute/widget/deret_foto.dart';
 import 'package:bioroute/widget/tata_letak.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,6 +48,7 @@ void main() {
     expect(find.text('Katering Berkah Ibu'), findsOneWidget);
     expect(find.text('Telepon 0812-1111-2202'), findsOneWidget);
     expect(find.text('3 foto dari sumber'), findsOneWidget);
+    expect(find.byType(DeretFoto), findsOneWidget);
     expect(find.text('Ampas kelapa sisa produksi santan pagi ini.'), findsOneWidget);
     expect(find.text('Beri keputusan sebelum 16 Nov 2026, 20.10 WIB'), findsOneWidget);
     expect(find.text(teksKeamananMaterial), findsOneWidget);
