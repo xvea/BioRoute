@@ -4,6 +4,14 @@
 
 BioRoute adalah aplikasi web dan mobile untuk mencatat dan menyalurkan residu pangan organik dari dapur (SPPG/MBG, katering, restoran) ke mitra pengolah di sekitar Purwokerto dan Banyumas. Jalurnya ada dua: **kompos** dan **BSF / maggot**.
 
+## Live Deployment
+
+| Layanan | Platform | URL |
+|---|---|---|
+| **Frontend (Web Admin)** | Vercel (Cloudflare Proxy) | https://bioroute.kalt.xin |
+| **Backend REST API** | Render (Web Service) | https://bioroute-api.onrender.com/api/v1 |
+| **API Documentation (Swagger)** | Render | https://bioroute-api.onrender.com/api/docs |
+
 ---
 
 ## Kenapa kami bikin ini
