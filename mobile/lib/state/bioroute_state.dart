@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../data/api_client.dart';
 import '../data/batch_dummy.dart';
 import '../data/master_data_dummy.dart';
 import '../data/mitra_dummy.dart';
@@ -27,34 +28,39 @@ const maksPanjangCatatanProses = 200;
 
 /// Seluruh data aplikasi dan aksi yang mengubahnya, mirip BioRouteReducer di web.
 ///
-/// Layar tidak boleh mengubah data sendiri: layar memanggil aksi di sini, lalu semua layar yang
-/// memakai data ini otomatis digambar ulang lewat [notifyListeners].
-/// Aturan bisnis (siapa boleh melakukan apa, di status apa) dijaga di sini, nanti dipindah ke API backend.
+/// Saat [api] diberikan (aplikasi sungguhan di `main.dart`), seluruh data diambil dari dan disimpan
+/// ke backend NestJS (`/api/v1`) tanpa data dummy.
+/// Saat [api] null (unit test), state berjalan in-memory untuk pengujian terisolasi.
 class BioRouteState extends ChangeNotifier {
   BioRouteState({
+    BioRouteApiClient? api,
     List<Mitra>? mitra,
     List<Batch>? batch,
     List<KategoriMaterial>? kategori,
     List<JalurPemanfaatan>? jalur,
     ParameterVerifikasi? parameter,
     DateTime Function()? jam,
-  }) : _mitra = [...(mitra ?? mitraDummy)],
-       _batch = [...(batch ?? batchDummy)],
-       kategori = List.unmodifiable(kategori ?? kategoriDummy),
-       jalur = List.unmodifiable(jalur ?? jalurDummy),
-       parameter = parameter ?? parameterDummy,
+  }) : _api = api,
+       _mitra = api != null ? [] : [...(mitra ?? mitraDummy)],
+       _batch = api != null ? [] : [...(batch ?? batchDummy)],
+       _kategori = api != null ? [] : [...(kategori ?? kategoriDummy)],
+       _jalur = api != null ? [] : [...(jalur ?? jalurDummy)],
+       _parameter = parameter ?? parameterDummy,
        _jam = jam ?? DateTime.now;
 
+  final BioRouteApiClient? _api;
   final List<Mitra> _mitra;
   final List<Batch> _batch;
-  final List<KategoriMaterial> kategori;
-  final List<JalurPemanfaatan> jalur;
-  final ParameterVerifikasi parameter;
+  List<KategoriMaterial> _kategori;
+  List<JalurPemanfaatan> _jalur;
+  ParameterVerifikasi _parameter;
 
   // Sumber waktu "sekarang". Di unit test diganti jam palsu supaya hasilnya selalu sama.
   final DateTime Function() _jam;
 
   Mitra? _pengguna;
+  bool _sedangMemuat = false;
+  String? _errorMuat;
 
   // ---------- Data untuk dibaca layar ----------
 
@@ -63,20 +69,30 @@ class BioRouteState extends ChangeNotifier {
 
   bool get sudahMasuk => _pengguna != null;
 
+  bool get sedangMemuat => _sedangMemuat;
+
+  String? get errorMuat => _errorMuat;
+
+  List<KategoriMaterial> get kategori => List.unmodifiable(_kategori);
+
+  List<JalurPemanfaatan> get jalur => List.unmodifiable(_jalur);
+
+  ParameterVerifikasi get parameter => _parameter;
+
   List<Mitra> get semuaMitra => List.unmodifiable(_mitra);
 
   List<Batch> get semuaBatch => List.unmodifiable(_batch);
 
   /// Kategori yang boleh dipilih di form catat (kategori nonaktif disembunyikan).
-  List<KategoriMaterial> get kategoriAktif => kategori.where((k) => k.aktif).toList();
+  List<KategoriMaterial> get kategoriAktif => _kategori.where((k) => k.aktif).toList();
 
-  List<JalurPemanfaatan> get jalurAktif => jalur.where((j) => j.aktif).toList();
+  List<JalurPemanfaatan> get jalurAktif => _jalur.where((j) => j.aktif).toList();
 
   Mitra? mitraById(String? id) => _cari(_mitra, (m) => m.id == id);
 
-  KategoriMaterial? kategoriById(String? id) => _cari(kategori, (k) => k.id == id);
+  KategoriMaterial? kategoriById(String? id) => _cari(_kategori, (k) => k.id == id);
 
-  JalurPemanfaatan? jalurById(String? id) => _cari(jalur, (j) => j.id == id);
+  JalurPemanfaatan? jalurById(String? id) => _cari(_jalur, (j) => j.id == id);
 
   Batch? batchByKode(String? kode) => _cari(_batch, (b) => b.kode == kode);
 
@@ -95,13 +111,78 @@ class BioRouteState extends ChangeNotifier {
       .where((b) => const {StatusBatch.dijadwalkan, StatusBatch.diterima, StatusBatch.diproses}.contains(b.status))
       .toList();
 
+  // ---------- Sinkronisasi Backend ----------
+
+  /// Mengambil master data (kategori, jalur, parameter) dari backend sebelum login (dipakai form Daftar).
+  Future<void> muatMasterData() async {
+    final api = _api;
+    if (api == null) return;
+    try {
+      final master = await api.ambilMasterData();
+      _kategori = master.kategori;
+      _jalur = master.jalur;
+      _parameter = master.parameter;
+      _errorMuat = null;
+      notifyListeners();
+    } on ApiException catch (e) {
+      _errorMuat = e.message;
+      notifyListeners();
+    }
+  }
+
+  /// Mengambil ulang master data, daftar mitra, dan daftar batch dari backend.
+  Future<void> muatUlangData() async {
+    final api = _api;
+    if (api == null) return;
+    _sedangMemuat = true;
+    _errorMuat = null;
+    notifyListeners();
+    try {
+      final hasil = await Future.wait<Object>([
+        api.ambilMasterData(),
+        api.ambilDaftarMitra(),
+        api.ambilDaftarBatch(),
+      ]);
+      final master = hasil[0] as HasilMasterDataApi;
+      final daftarMitra = hasil[1] as List<Mitra>;
+      final daftarBatch = hasil[2] as List<Batch>;
+
+      _kategori = master.kategori;
+      _jalur = master.jalur;
+      _parameter = master.parameter;
+      _mitra
+        ..clear()
+        ..addAll(daftarMitra);
+      _batch
+        ..clear()
+        ..addAll(daftarBatch);
+    } on ApiException catch (e) {
+      _errorMuat = e.message;
+    } finally {
+      _sedangMemuat = false;
+      notifyListeners();
+    }
+  }
+
   // ---------- Akun ----------
 
-  /// Masuk dengan akun demo. Akun yang belum diverifikasi atau ditolak admin tidak bisa masuk.
-  HasilAksi masuk(String email, String kataSandi) {
+  /// Masuk dengan akun mitra. Akun yang belum diverifikasi atau ditolak admin tidak bisa masuk.
+  Future<HasilAksi> masuk(String email, String kataSandi) async {
     final emailBersih = email.trim().toLowerCase();
     if (emailBersih.isEmpty) return const HasilAksi.gagal('Email wajib diisi.');
     if (kataSandi.isEmpty) return const HasilAksi.gagal('Kata sandi wajib diisi.');
+
+    final api = _api;
+    if (api != null) {
+      try {
+        final loginRes = await api.login(emailBersih, kataSandi);
+        _pengguna = loginRes.mitra;
+        await muatUlangData();
+        return const HasilAksi.berhasil();
+      } on ApiException catch (e) {
+        return HasilAksi.gagal(e.message);
+      }
+    }
 
     final mitra = _cari(_mitra, (m) => m.email.toLowerCase() == emailBersih);
     if (mitra == null || kataSandi != kataSandiDemo) return const HasilAksi.gagal('Email atau kata sandi salah.');
@@ -119,13 +200,18 @@ class BioRouteState extends ChangeNotifier {
   }
 
   void keluar() {
+    final api = _api;
+    if (api != null) {
+      api.logout();
+      _mitra.clear();
+      _batch.clear();
+    }
     _pengguna = null;
     notifyListeners();
   }
 
   /// Mendaftarkan akun mitra baru. Akun baru berstatus Menunggu dan belum bisa masuk sebelum diverifikasi admin.
-  /// Isian dicek lebih rinci di form (Paket 2); di sini hanya aturan yang wajib dijaga apa pun layarnya.
-  HasilAksi daftar({
+  Future<HasilAksi> daftar({
     required PeranMitra peran,
     required String nama,
     required String penanggungJawab,
@@ -133,15 +219,40 @@ class BioRouteState extends ChangeNotifier {
     required String email,
     required String alamat,
     required String kecamatan,
+    String? kataSandi,
     List<String> kategoriIds = const [],
     double? estimasiKgPerHari,
     String? jalurId,
     double? kapasitasKgPerHari,
-  }) {
+  }) async {
     final emailBersih = email.trim().toLowerCase();
     final isianWajib = [nama, penanggungJawab, telepon, emailBersih, alamat, kecamatan];
     if (isianWajib.any((isian) => isian.trim().isEmpty)) return const HasilAksi.gagal('Semua isian wajib diisi.');
     if (!emailBersih.contains('@')) return const HasilAksi.gagal('Format email tidak valid.');
+
+    final api = _api;
+    if (api != null) {
+      try {
+        await api.registerMitra(
+          peran: peran,
+          nama: nama,
+          penanggungJawab: penanggungJawab,
+          telepon: telepon,
+          email: emailBersih,
+          alamat: alamat,
+          kecamatan: kecamatan,
+          kataSandi: kataSandi,
+          kategoriIds: kategoriIds,
+          estimasiKgPerHari: estimasiKgPerHari,
+          jalurId: jalurId,
+          kapasitasKgPerHari: kapasitasKgPerHari,
+        );
+        return const HasilAksi.berhasil();
+      } on ApiException catch (e) {
+        return HasilAksi.gagal(e.message);
+      }
+    }
+
     if (_mitra.any((m) => m.email.toLowerCase() == emailBersih)) {
       return const HasilAksi.gagal('Email sudah terdaftar. Gunakan email lain atau masuk.');
     }
@@ -177,23 +288,47 @@ class BioRouteState extends ChangeNotifier {
   // ---------- Aksi Mitra Sumber ----------
 
   /// Mengajukan batch baru (S2–S4). Batch baru berstatus Diajukan dan menunggu persetujuan admin.
-  HasilAksi ajukanBatch({
+  Future<HasilAksi> ajukanBatch({
     required String kategoriId,
     required String jalurId,
     required String namaMaterial,
     required double beratKg,
     required MetodeSerah metode,
     int jumlahFoto = 0,
+    List<String> fotoUrls = const [],
     List<String> kondisi = const [],
     String? catatan,
     DateTime? waktuDihasilkan,
-  }) {
+  }) async {
     final pengguna = _pengguna;
     if (pengguna == null || pengguna.peran != PeranMitra.sumber || !pengguna.terverifikasi) {
       return const HasilAksi.gagal('Hanya mitra sumber terverifikasi yang bisa mengajukan batch.');
     }
     final error = _cekIsianBatch(kategoriId, jalurId, namaMaterial, beratKg);
     if (error != null) return HasilAksi.gagal(error);
+
+    final api = _api;
+    if (api != null) {
+      try {
+        final created = await api.ajukanBatch(
+          kategoriId: kategoriId,
+          jalurId: jalurId,
+          namaMaterial: namaMaterial,
+          beratKg: beratKg,
+          metode: metode,
+          jumlahFoto: jumlahFoto > fotoUrls.length ? jumlahFoto : fotoUrls.length,
+          fotoUrls: fotoUrls,
+          kondisi: kondisi,
+          catatan: catatan,
+          waktuDihasilkan: waktuDihasilkan,
+        );
+        _batch.insert(0, created);
+        notifyListeners();
+        return HasilAksi.berhasil(created);
+      } on ApiException catch (e) {
+        return HasilAksi.gagal(e.message);
+      }
+    }
 
     final sekarang = _jam();
     final batch = Batch(
@@ -206,7 +341,8 @@ class BioRouteState extends ChangeNotifier {
       metode: metode,
       status: StatusBatch.diajukan,
       diajukanPada: sekarang,
-      jumlahFoto: jumlahFoto,
+      jumlahFoto: fotoUrls.isNotEmpty ? fotoUrls.length : jumlahFoto,
+      fotoUrls: List.unmodifiable(fotoUrls),
       kondisi: List.unmodifiable(kondisi),
       catatan: _kosongkan(catatan),
       waktuDihasilkan: waktuDihasilkan,
@@ -218,7 +354,7 @@ class BioRouteState extends ChangeNotifier {
   }
 
   /// Memperbaiki batch berstatus Perlu revisi, lalu mengajukannya ulang ke admin.
-  HasilAksi perbaikiBatch(
+  Future<HasilAksi> perbaikiBatch(
     String kode, {
     required String kategoriId,
     required String jalurId,
@@ -226,10 +362,11 @@ class BioRouteState extends ChangeNotifier {
     required double beratKg,
     required MetodeSerah metode,
     int jumlahFoto = 0,
+    List<String> fotoUrls = const [],
     List<String> kondisi = const [],
     String? catatan,
     DateTime? waktuDihasilkan,
-  }) {
+  }) async {
     final batch = batchByKode(kode);
     if (batch == null) return const HasilAksi.gagal('Batch tidak ditemukan.');
     if (_pengguna == null || batch.sumberId != _pengguna!.id) {
@@ -241,6 +378,28 @@ class BioRouteState extends ChangeNotifier {
     final error = _cekIsianBatch(kategoriId, jalurId, namaMaterial, beratKg);
     if (error != null) return HasilAksi.gagal(error);
 
+    final api = _api;
+    if (api != null) {
+      try {
+        final updated = await api.perbaikiBatch(
+          kode,
+          kategoriId: kategoriId,
+          jalurId: jalurId,
+          namaMaterial: namaMaterial,
+          beratKg: beratKg,
+          metode: metode,
+          jumlahFoto: jumlahFoto > fotoUrls.length ? jumlahFoto : fotoUrls.length,
+          fotoUrls: fotoUrls,
+          kondisi: kondisi,
+          catatan: catatan,
+          waktuDihasilkan: waktuDihasilkan,
+        );
+        return _simpan(updated);
+      } on ApiException catch (e) {
+        return HasilAksi.gagal(e.message);
+      }
+    }
+
     final baru = batch
         .copyWith(
           kategoriId: kategoriId,
@@ -248,7 +407,8 @@ class BioRouteState extends ChangeNotifier {
           namaMaterial: namaMaterial.trim(),
           beratKg: beratKg,
           metode: metode,
-          jumlahFoto: jumlahFoto,
+          jumlahFoto: jumlahFoto > fotoUrls.length ? jumlahFoto : fotoUrls.length,
+          fotoUrls: List.unmodifiable(fotoUrls),
           kondisi: List.unmodifiable(kondisi),
           catatan: _kosongkan(catatan),
           waktuDihasilkan: waktuDihasilkan,
@@ -263,10 +423,20 @@ class BioRouteState extends ChangeNotifier {
   // ---------- Aksi Mitra Pengolah ----------
 
   /// Menerima batch yang ditawarkan (P3), lalu menjadwalkan serah terima.
-  HasilAksi terimaBatch(String kode, {required MetodeSerah metode, required DateTime jadwal}) {
+  Future<HasilAksi> terimaBatch(String kode, {required MetodeSerah metode, required DateTime jadwal}) async {
     final (batch, error) = _batchPengolah(kode, {StatusBatch.tersedia});
     if (error != null) return HasilAksi.gagal(error);
     if (jadwal.isBefore(_jam())) return const HasilAksi.gagal('Jadwal tidak boleh di waktu yang sudah lewat.');
+
+    final api = _api;
+    if (api != null) {
+      try {
+        final updated = await api.terimaBatch(kode, metode: metode, jadwal: jadwal);
+        return _simpan(updated);
+      } on ApiException catch (e) {
+        return HasilAksi.gagal(e.message);
+      }
+    }
 
     final cara = metode == MetodeSerah.diambilPengolah ? 'diambil' : 'diantar';
     final baru = batch!
@@ -276,11 +446,21 @@ class BioRouteState extends ChangeNotifier {
   }
 
   /// Menolak batch yang ditawarkan (P3). Alasan wajib diisi.
-  HasilAksi tolakBatch(String kode, String alasan) {
+  Future<HasilAksi> tolakBatch(String kode, String alasan) async {
     final (batch, error) = _batchPengolah(kode, {StatusBatch.tersedia});
     if (error != null) return HasilAksi.gagal(error);
     final errorAlasan = cekAlasan(alasan);
     if (errorAlasan != null) return HasilAksi.gagal(errorAlasan);
+
+    final api = _api;
+    if (api != null) {
+      try {
+        final updated = await api.tolakBatch(kode, alasan);
+        return _simpan(updated);
+      } on ApiException catch (e) {
+        return HasilAksi.gagal(e.message);
+      }
+    }
 
     final baru = batch!
         .copyWith(status: StatusBatch.ditolak, alasan: alasan.trim())
@@ -289,11 +469,21 @@ class BioRouteState extends ChangeNotifier {
   }
 
   /// Meminta mitra sumber memperbaiki batch (P3). Batch kembali ke sumber, jadi pengolahnya dilepas.
-  HasilAksi mintaRevisi(String kode, String alasan) {
+  Future<HasilAksi> mintaRevisi(String kode, String alasan) async {
     final (batch, error) = _batchPengolah(kode, {StatusBatch.tersedia});
     if (error != null) return HasilAksi.gagal(error);
     final errorAlasan = cekAlasan(alasan);
     if (errorAlasan != null) return HasilAksi.gagal(errorAlasan);
+
+    final api = _api;
+    if (api != null) {
+      try {
+        final updated = await api.mintaRevisi(kode, alasan);
+        return _simpan(updated);
+      } on ApiException catch (e) {
+        return HasilAksi.gagal(e.message);
+      }
+    }
 
     final baru = batch!
         .copyWith(status: StatusBatch.perluRevisi, alasan: alasan.trim(), pengolahId: null)
@@ -302,10 +492,28 @@ class BioRouteState extends ChangeNotifier {
   }
 
   /// Mencatat hasil timbang saat material tiba (P5).
-  HasilAksi konfirmasiPenerimaan(String kode, {required double beratDiterimaKg, List<String> kondisiTiba = const []}) {
+  Future<HasilAksi> konfirmasiPenerimaan(
+    String kode, {
+    required double beratDiterimaKg,
+    List<String> kondisiTiba = const [],
+  }) async {
     final (batch, error) = _batchPengolah(kode, {StatusBatch.dijadwalkan});
     if (error != null) return HasilAksi.gagal(error);
     if (beratDiterimaKg <= 0) return const HasilAksi.gagal('Berat diterima harus lebih dari 0 kg.');
+
+    final api = _api;
+    if (api != null) {
+      try {
+        final updated = await api.konfirmasiPenerimaan(
+          kode,
+          beratDiterimaKg: beratDiterimaKg,
+          kondisiTiba: kondisiTiba,
+        );
+        return _simpan(updated);
+      } on ApiException catch (e) {
+        return HasilAksi.gagal(e.message);
+      }
+    }
 
     final baru = batch!
         .copyWith(
@@ -318,7 +526,12 @@ class BioRouteState extends ChangeNotifier {
   }
 
   /// Memperbarui tahap proses (P6): Antre (= Diterima di tujuan), Diproses, atau Selesai. Tidak bisa mundur.
-  HasilAksi updateProses(String kode, {required StatusBatch tujuan, double? beratHasilKg, String? catatan}) {
+  Future<HasilAksi> updateProses(
+    String kode, {
+    required StatusBatch tujuan,
+    double? beratHasilKg,
+    String? catatan,
+  }) async {
     const urutan = [StatusBatch.diterima, StatusBatch.diproses, StatusBatch.selesai];
     final (ditemukan, error) = _batchPengolah(kode, {StatusBatch.diterima, StatusBatch.diproses});
     if (error != null) return HasilAksi.gagal(error);
@@ -341,6 +554,21 @@ class BioRouteState extends ChangeNotifier {
     final adaPerubahan =
         tujuan != batch.status || beratHasilKg != batch.beratHasilKg || catatanBersih != batch.catatanProses;
     if (!adaPerubahan) return const HasilAksi.gagal('Tidak ada perubahan untuk disimpan.');
+
+    final api = _api;
+    if (api != null) {
+      try {
+        final updated = await api.updateProses(
+          kode,
+          tujuan: tujuan,
+          beratHasilKg: beratHasilKg,
+          catatan: catatanBersih,
+        );
+        return _simpan(updated);
+      } on ApiException catch (e) {
+        return HasilAksi.gagal(e.message);
+      }
+    }
 
     final String keterangan;
     if (tujuan == batch.status) {
@@ -401,12 +629,10 @@ class BioRouteState extends ChangeNotifier {
     return '$awalan${(terbesar + 1).toString().padLeft(3, '0')}';
   }
 
-  /// Mengambil batch milik pengolah yang sedang masuk, dengan status yang diizinkan.
-  /// Hasilnya pasangan (batch, error): kalau error tidak null, aksi harus dibatalkan.
   (Batch?, String?) _batchPengolah(String kode, Set<StatusBatch> statusDiizinkan) {
     final pengguna = _pengguna;
-    if (pengguna == null || pengguna.peran != PeranMitra.pengolah) {
-      return (null, 'Hanya mitra pengolah yang bisa melakukan aksi ini.');
+    if (pengguna == null || pengguna.peran != PeranMitra.pengolah || !pengguna.terverifikasi) {
+      return (null, 'Hanya mitra pengolah terverifikasi yang bisa melakukan aksi ini.');
     }
     final batch = batchByKode(kode);
     if (batch == null) return (null, 'Batch tidak ditemukan.');
@@ -419,6 +645,7 @@ class BioRouteState extends ChangeNotifier {
 
   HasilAksi _simpan(Batch baru) {
     final indeks = _batch.indexWhere((b) => b.kode == baru.kode);
+    if (indeks < 0) return const HasilAksi.gagal('Batch tidak ditemukan.');
     _batch[indeks] = baru;
     notifyListeners();
     return HasilAksi.berhasil(baru);

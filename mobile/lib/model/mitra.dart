@@ -51,4 +51,24 @@ class Mitra {
     final huruf = kata.take(2).map((k) => k[0].toUpperCase());
     return huruf.join();
   }
+
+  factory Mitra.fromJson(Map<String, dynamic> json) {
+    return Mitra(
+      id: (json['id'] as String?) ?? '',
+      nama: (json['nama'] as String?) ?? '',
+      peran: PeranMitra.dariKode(json['peran'] as String?),
+      penanggungJawab: (json['penanggungJawab'] as String?) ?? '',
+      telepon: (json['telepon'] as String?) ?? '',
+      email: (json['email'] as String?) ?? '',
+      alamat: (json['alamat'] as String?) ?? '',
+      kecamatan: (json['kecamatan'] as String?) ?? '',
+      statusVerifikasi: StatusVerifikasi.dariLabel(json['statusVerifikasi'] as String?),
+      diajukanPada: DateTime.tryParse((json['diajukanPada'] as String?) ?? '') ?? DateTime.now(),
+      kategoriIds: (json['kategoriIds'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? const [],
+      estimasiKgPerHari: (json['estimasiKgPerHari'] as num?)?.toDouble(),
+      jalurId: json['jalurId'] as String?,
+      kapasitasKgPerHari: (json['kapasitasKgPerHari'] as num?)?.toDouble(),
+      alasan: json['alasan'] as String?,
+    );
+  }
 }

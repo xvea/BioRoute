@@ -6,6 +6,13 @@ class RiwayatBatch {
 
   final DateTime waktu;
   final String keterangan;
+
+  factory RiwayatBatch.fromJson(Map<String, dynamic> json) {
+    return RiwayatBatch(
+      waktu: DateTime.tryParse((json['waktu'] as String?) ?? '') ?? DateTime.now(),
+      keterangan: (json['keterangan'] as String?) ?? '',
+    );
+  }
 }
 
 // Penanda "tidak diubah" untuk copyWith, supaya kolom yang boleh kosong (null) tetap bisa sengaja dikosongkan.
@@ -32,6 +39,7 @@ class Batch {
     this.pengolahId,
     this.alasan,
     this.jumlahFoto = 0,
+    this.fotoUrls = const [],
     this.kondisi = const [],
     this.catatan,
     this.waktuDihasilkan,
@@ -68,6 +76,7 @@ class Batch {
 
   // Diisi Mitra Sumber saat mencatat batch
   final int jumlahFoto;
+  final List<String> fotoUrls;
   final List<String> kondisi;
   final String? catatan;
   final DateTime? waktuDihasilkan;
@@ -88,6 +97,7 @@ class Batch {
     StatusBatch? status,
     List<RiwayatBatch>? riwayat,
     int? jumlahFoto,
+    List<String>? fotoUrls,
     List<String>? kondisi,
     List<String>? kondisiTiba,
     Object? beratDiterimaKg = _tetap,
@@ -111,6 +121,7 @@ class Batch {
       status: status ?? this.status,
       riwayat: riwayat ?? this.riwayat,
       jumlahFoto: jumlahFoto ?? this.jumlahFoto,
+      fotoUrls: fotoUrls ?? this.fotoUrls,
       kondisi: kondisi ?? this.kondisi,
       kondisiTiba: kondisiTiba ?? this.kondisiTiba,
       beratDiterimaKg: identical(beratDiterimaKg, _tetap) ? this.beratDiterimaKg : _keDouble(beratDiterimaKg),
@@ -131,6 +142,36 @@ class Batch {
         ...riwayat,
         RiwayatBatch(waktu: waktu, keterangan: keterangan),
       ],
+    );
+  }
+
+  factory Batch.fromJson(Map<String, dynamic> json) {
+    return Batch(
+      kode: (json['kode'] as String?) ?? '',
+      sumberId: (json['sumberId'] as String?) ?? '',
+      kategoriId: (json['kategoriId'] as String?) ?? '',
+      jalurId: (json['jalurId'] as String?) ?? '',
+      namaMaterial: (json['namaMaterial'] as String?) ?? '',
+      beratKg: (json['beratKg'] as num?)?.toDouble() ?? 0,
+      beratDiterimaKg: (json['beratDiterimaKg'] as num?)?.toDouble(),
+      metode: MetodeSerah.dariLabel(json['metode'] as String?),
+      pengolahId: json['pengolahId'] as String?,
+      status: StatusBatch.dariLabel(json['status'] as String?),
+      alasan: json['alasan'] as String?,
+      diajukanPada: DateTime.tryParse((json['diajukanPada'] as String?) ?? '') ?? DateTime.now(),
+      waktuDihasilkan: json['waktuDihasilkan'] != null ? DateTime.tryParse(json['waktuDihasilkan'] as String) : null,
+      jumlahFoto: (json['jumlahFoto'] as num?)?.toInt() ?? 0,
+      fotoUrls: (json['fotoUrls'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? const [],
+      kondisi: (json['kondisi'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? const [],
+      catatan: json['catatan'] as String?,
+      jadwalSerah: json['jadwalSerah'] != null ? DateTime.tryParse(json['jadwalSerah'] as String) : null,
+      kondisiTiba: (json['kondisiTiba'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? const [],
+      beratHasilKg: (json['beratHasilKg'] as num?)?.toDouble(),
+      catatanProses: json['catatanProses'] as String?,
+      riwayat: (json['riwayat'] as List<dynamic>?)
+              ?.map((e) => RiwayatBatch.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
     );
   }
 }

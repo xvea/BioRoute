@@ -24,6 +24,7 @@ const kondisiBerisiko = {'Tercampur minyak', 'Ada kemasan'};
 class DraftBatch {
   DraftBatch({
     this.jumlahFoto = 0,
+    List<String>? fotoUrls,
     this.kategoriId,
     this.namaMaterial = '',
     this.beratKg,
@@ -32,13 +33,15 @@ class DraftBatch {
     this.catatan = '',
     this.jalurId,
     this.metode = MetodeSerah.diambilPengolah,
-  }) : waktuDihasilkan = waktuDihasilkan ?? DateTime.now(),
+  }) : fotoUrls = fotoUrls ?? [],
+       waktuDihasilkan = waktuDihasilkan ?? DateTime.now(),
        kondisi = kondisi ?? {};
 
   /// Mengisi form dari batch yang sudah ada (mode perbaiki batch Perlu revisi).
   factory DraftBatch.dariBatch(Batch batch) {
     return DraftBatch(
-      jumlahFoto: batch.jumlahFoto,
+      jumlahFoto: batch.fotoUrls.isNotEmpty ? batch.fotoUrls.length : batch.jumlahFoto,
+      fotoUrls: [...batch.fotoUrls],
       kategoriId: batch.kategoriId,
       namaMaterial: batch.namaMaterial,
       beratKg: batch.beratKg,
@@ -51,6 +54,7 @@ class DraftBatch {
   }
 
   int jumlahFoto;
+  List<String> fotoUrls;
   String? kategoriId;
   String namaMaterial;
   double? beratKg;

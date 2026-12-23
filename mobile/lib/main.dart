@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'data/api_client.dart';
 import 'navigasi/gerbang_aplikasi.dart';
 import 'state/bioroute_state.dart';
 import 'tema/tema.dart';
@@ -32,7 +33,10 @@ class BioRouteApp extends StatelessWidget {
     if (state != null) {
       return ChangeNotifierProvider<BioRouteState>.value(value: state!, child: aplikasi);
     }
-    // Aplikasi sungguhan: Provider membuat state sekali saja dan membuangnya saat aplikasi ditutup
-    return ChangeNotifierProvider<BioRouteState>(create: (_) => BioRouteState(), child: aplikasi);
+    // Aplikasi sungguhan: Provider membuat state terhubung ke backend API sekali saja
+    return ChangeNotifierProvider<BioRouteState>(
+      create: (_) => BioRouteState(api: BioRouteApiClient())..muatMasterData(),
+      child: aplikasi,
+    );
   }
 }

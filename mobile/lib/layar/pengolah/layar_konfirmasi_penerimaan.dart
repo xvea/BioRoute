@@ -37,18 +37,19 @@ class _LayarKonfirmasiPenerimaanState extends State<LayarKonfirmasiPenerimaan> {
     super.dispose();
   }
 
-  void _simpan(Batch batch) {
+  Future<void> _simpan(Batch batch) async {
     final data = context.read<BioRouteState>();
     final error = cekBerat(_berat.text) ?? cekKondisiTiba(_kondisi);
     if (error != null) {
       tampilkanPesan(context, error, error: true);
       return;
     }
-    final hasil = data.konfirmasiPenerimaan(
+    final hasil = await data.konfirmasiPenerimaan(
       batch.kode,
       beratDiterimaKg: ubahKeAngka(_berat.text)!,
       kondisiTiba: urutKondisiTiba(_kondisi),
     );
+    if (!mounted) return;
     if (!hasil.berhasil) {
       tampilkanPesan(context, hasil.pesanError!, error: true);
       return;

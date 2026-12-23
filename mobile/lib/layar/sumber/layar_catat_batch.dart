@@ -1,4 +1,9 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../logika/format.dart';
@@ -19,10 +24,13 @@ const judulLangkah = ['Foto & jenis', 'Berat & kondisi', 'Serah & kirim'];
 /// S2–S4 Catat Batch: form 3 langkah untuk mengajukan batch baru.
 /// Kalau [kodeRevisi] diisi, form dipakai untuk memperbaiki batch berstatus Perlu revisi.
 class LayarCatatBatch extends StatefulWidget {
-  const LayarCatatBatch({super.key, this.kodeRevisi});
+  const LayarCatatBatch({super.key, this.kodeRevisi, this.ambilFoto});
 
   /// Diisi kode batch saat memperbaiki batch Perlu revisi; kosong (null) saat mencatat batch baru.
   final String? kodeRevisi;
+
+  /// Opsional untuk unit test agar tidak memanggil platform channel kamera/galeri.
+  final Future<String?> Function()? ambilFoto;
 
   @override
   State<LayarCatatBatch> createState() => _LayarCatatBatchState();
@@ -96,21 +104,22 @@ class _LayarCatatBatchState extends State<LayarCatatBatch> {
     _kirim(data);
   }
 
-  void _kirim(BioRouteState data) {
+  Future<void> _kirim(BioRouteState data) async {
     final kode = widget.kodeRevisi;
     final hasil = kode == null
-        ? data.ajukanBatch(
+        ? await data.ajukanBatch(
             kategoriId: _draft.kategoriId!,
             jalurId: _draft.jalurId!,
             namaMaterial: _draft.namaMaterial,
             beratKg: _draft.beratKg!,
             metode: _draft.metode,
             jumlahFoto: _draft.jumlahFoto,
+            fotoUrls: _draft.fotoUrls.toList(),
             kondisi: _draft.kondisi.toList(),
             catatan: _draft.catatan,
             waktuDihasilkan: _draft.waktuDihasilkan,
           )
-        : data.perbaikiBatch(
+        : await data.perbaikiBatch(
             kode,
             kategoriId: _draft.kategoriId!,
             jalurId: _draft.jalurId!,
@@ -118,10 +127,12 @@ class _LayarCatatBatchState extends State<LayarCatatBatch> {
             beratKg: _draft.beratKg!,
             metode: _draft.metode,
             jumlahFoto: _draft.jumlahFoto,
+            fotoUrls: _draft.fotoUrls.toList(),
             kondisi: _draft.kondisi.toList(),
             catatan: _draft.catatan,
             waktuDihasilkan: _draft.waktuDihasilkan,
           );
+    if (!mounted) return;
     if (!hasil.berhasil) {
       tampilkanPesan(context, hasil.pesanError!, error: true);
       return;
@@ -220,7 +231,7 @@ class _LayarCatatBatchState extends State<LayarCatatBatch> {
       ),
       const SizedBox(height: Ukuran.jarakKecil),
       Text(
-        'Pastikan foto memperlihatkan residu dan wadahnya dengan jelas. (Versi demo: foto diganti gambar contoh.)',
+        'Pastikan foto memperlihatkan residu dan wadahnya dengan jelas.',
         style: teks.bodySmall,
       ),
       const SizedBox(height: Ukuran.jarakBagian),
@@ -269,27 +280,121 @@ class _LayarCatatBatchState extends State<LayarCatatBatch> {
     ];
   }
 
+  Future<void> _tambahFoto() async {
+    if (_draft.jumlahFoto >= maksFoto) return;
+    if (widget.ambilFoto != null) {
+      final dataUrl = await widget.ambilFoto!();
+      if (dataUrl == null || !mounted) return;
+      setState(() {
+        _draft.fotoUrls.add(dataUrl);
+        _draft.jumlahFoto = (_draft.jumlahFoto + 1).clamp(0, maksFoto);
+      });
+      return;
+    }
+    final teks = Theme.of(context).textTheme;
+    final sumber = await showModalBottomSheet<ImageSource>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(Ukuran.tepiLayar, 0, Ukuran.tepiLayar, Ukuran.tepiLayar),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Tambah foto material', style: teks.titleMedium),
+              const SizedBox(height: Ukuran.jarakSedang),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.photo_library_outlined, color: Warna.brand),
+                title: const Text('Pilih dari Galeri'),
+                onTap: () => Navigator.of(context).pop(ImageSource.gallery),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.photo_camera_outlined, color: Warna.brand),
+                title: const Text('Ambil dari Kamera'),
+                onTap: () => Navigator.of(context).pop(ImageSource.camera),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (sumber == null || !mounted) return;
+
+    try {
+      final picker = ImagePicker();
+      final file = await picker.pickImage(source: sumber, maxWidth: 800, imageQuality: 65);
+      if (file == null || !mounted) return;
+      final bytes = await file.readAsBytes();
+      final dataUrl = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+      if (!mounted) return;
+      setState(() {
+        _draft.fotoUrls.add(dataUrl);
+        _draft.jumlahFoto = (_draft.jumlahFoto + 1).clamp(0, maksFoto);
+      });
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      tampilkanPesan(context, e.message ?? 'Gagal membuka kamera/galeri.', error: true);
+    } on MissingPluginException {
+      if (!mounted) return;
+      tampilkanPesan(context, 'Fitur pilih foto belum tersedia di perangkat ini.', error: true);
+    }
+  }
+
+  Uint8List? _bytesDariDataUrl(String dataUrl) {
+    final idx = dataUrl.indexOf(',');
+    if (idx < 0) return null;
+    final payload = dataUrl.substring(idx + 1).trim();
+    if (payload.isEmpty) return null;
+    try {
+      final bytes = base64Decode(payload);
+      return bytes.isEmpty ? null : bytes;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Widget _slotFoto(int indeks) {
     final teks = Theme.of(context).textTheme;
     final terisi = indeks < _draft.jumlahFoto;
     final berikutnya = indeks == _draft.jumlahFoto;
+    final bytes = terisi && indeks < _draft.fotoUrls.length ? _bytesDariDataUrl(_draft.fotoUrls[indeks]) : null;
     return AspectRatio(
       aspectRatio: 1,
       child: _KartuPilihan(
         terpilih: terisi,
         padding: EdgeInsets.zero,
-        onTap: berikutnya ? () => setState(() => _draft.jumlahFoto++) : null,
+        onTap: berikutnya ? _tambahFoto : null,
         child: terisi
             ? Stack(
+                fit: StackFit.expand,
                 children: [
-                  const Center(child: Icon(Icons.image_outlined, color: Warna.brand, size: 32)),
+                  if (bytes != null)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.memory(bytes, fit: BoxFit.cover),
+                    )
+                  else
+                    const Center(child: Icon(Icons.image_outlined, color: Warna.brand, size: 32)),
                   Positioned(
-                    right: 0,
-                    top: 0,
-                    child: IconButton(
-                      tooltip: 'Hapus foto ${indeks + 1}',
-                      icon: const Icon(Icons.close, size: 18),
-                      onPressed: () => setState(() => _draft.jumlahFoto--),
+                    right: 4,
+                    top: 4,
+                    child: Container(
+                      decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
+                      child: IconButton(
+                        constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                        padding: EdgeInsets.zero,
+                        tooltip: 'Hapus foto ${indeks + 1}',
+                        icon: const Icon(Icons.close, size: 16, color: Colors.white),
+                        onPressed: () => setState(() {
+                          if (indeks < _draft.fotoUrls.length) {
+                            _draft.fotoUrls.removeAt(indeks);
+                          }
+                          _draft.jumlahFoto = (_draft.jumlahFoto - 1).clamp(0, maksFoto);
+                        }),
+                      ),
                     ),
                   ),
                 ],
